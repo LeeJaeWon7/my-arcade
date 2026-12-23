@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>바닷가 마을 미니 RPG</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #87ceeb; }
+    canvas { display: block; }
+    #info {
+      position: fixed; top: 12px; left: 12px;
+      padding: 8px 12px; border-radius: 6px;
+      background: rgba(0, 0, 0, 0.45); color: #fff;
+      font: 14px/1.4 sans-serif;
+    }
+    /* 화면 가운데 조준점(+) */
+    #crosshair {
+      position: fixed; top: 50%; left: 50%;
+      width: 22px; height: 22px; transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+    #crosshair::before, #crosshair::after {
+      content: ''; position: absolute; background: #fff;
+      box-shadow: 0 0 2px rgba(0, 0, 0, 0.8);
+    }
+    #crosshair::before { left: 10px; top: 0; width: 2px; height: 22px; }
+    #crosshair::after  { top: 10px; left: 0; width: 22px; height: 2px; }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+  </script>
+</head>
+<body>
+  <div id="info">2단계: 소품 (집 · 부두와 배 · 야자수 · 바위 · 상자 · 통 · 등대 · 몬스터 · 조준점)</div>
+  <div id="crosshair"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    // ───────── 기본 설정 ─────────
+    const scene = new THREE.Scene();
+    const SKY_COLOR = 0x87ceeb;
+    scene.background = new THREE.Color(SKY_COLOR);
+    scene.fog = new THREE.Fog(SKY_COLOR, 40, 140); // 멀리 있는 바다가 하늘과 자연스럽게 섞이도록
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    document.body.appendChild(renderer.domElement);
+
+    // ───────── 1인칭 카메라 (눈높이 1.6m) ─────────
+    const EYE_HEIGHT = 1.6;
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 300);
+    camera.position.set(0, EYE_HEIGHT, 28); // 마을 안쪽 돌길 위에 서서
+    camera.lookAt(0, EYE_HEIGHT, -30);      // 마을 너머 바다를 바라봄
+
+    // ───────── 조명 ─────────
+    // 주변광: 하늘색(위)과 모래색(아래)으로 은은하게
+    const hemiLight = new THREE.HemisphereLight(0xbfe3ff, 0xd8c49a, 0.8);
+    scene.add(hemiLight);
+
+    // 햇빛: 그림자를 만드는 방향광
+    const sun = new THREE.DirectionalLight(0xfff4e0, 1.6);
+    sun.position.set(30, 50, -20);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -50, right: 50, top: 50, bottom: -50, near: 1, far: 150 });
+    scene.add(sun);
+
+    // ───────── 바닥 ─────────
+    // 좌표 약속: -z 방향이 바다, +z 방향이 마을
+    const WORLD_WIDTH = 60;
+
+    function makeGround(color, depth, centerZ) {
+      const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(WORLD_WIDTH, depth),
+        new THREE.MeshStandardMaterial({ color, roughness: 1 })
+      );
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.z = centerZ;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+      return mesh;
+    }
+
+    makeGround(0xe8d39a, 22, -9);  // 모래사장: z = -20 ~ 2
+    makeGround(0x9c7b55, 30, 17);  // 마을 땅(흙): z = 2 ~ 32
+
+    // 마을 가운데 돌길
+    const road = new THREE.Mesh(
+      new THREE.PlaneGeometry(4, 30),
+      new THREE.MeshStandardMaterial({ color: 0x8a8a85, roughness: 0.9 })
+    );
+    road.rotation.x = -Math.PI / 2;
+    road.position.set(0, 0.01, 17); // 흙 바로 위에 살짝 띄워서 겹침 방지
+    road.receiveShadow = true;
+    scene.add(road);
+
+    // ───────── 바다 ─────────
+    const sea = new THREE.Mesh(
+      new THREE.PlaneGeometry(400, 400),
+      new THREE.MeshStandardMaterial({ color: 0x1e7fb8, roughness: 0.3, metalness: 0.1, transparent: true, opacity: 0.9 })
+    );
+    sea.rotation.x = -Math.PI / 2;
+    sea.position.set(0, -0.15, -200 + -18); // 모래사장 끝(z = -18)부터 멀리까지
+    scene.add(sea);
+
+    // 모래사장 끝을 바닷물이 살짝 덮도록 얕은 물가
+    const shore = new THREE.Mesh(
+      new THREE.PlaneGeometry(WORLD_WIDTH, 4),
+      new THREE.MeshStandardMaterial({ color: 0x5fb7d4, transparent: true, opacity: 0.6 })
+    );
+    shore.rotation.x = -Math.PI / 2;
+    shore.position.set(0, 0.02, -18);
+    scene.add(shore);
+
+    // ───────── 맵 경계 ─────────
+    // 3단계(움직임)에서 플레이어 위치를 이 범위 안으로 제한할 때 사용
+    const BOUNDS = { minX: -28, maxX: 28, minZ: -16, maxZ: 30 };
+    window.BOUNDS = BOUNDS;
+    window.clampToBounds = (pos) => {
+      pos.x = THREE.MathUtils.clamp(pos.x, BOUNDS.minX, BOUNDS.maxX);
+      pos.z = THREE.MathUtils.clamp(pos.z, BOUNDS.minZ, BOUNDS.maxZ);
+      return pos;
+    };
+
+    // 눈에 보이는 경계: 물가에 말뚝 + 밧줄 울타리
+    const postMat = new THREE.MeshStandardMaterial({ color: 0x6b4a2b });
+    const ropeMat = new THREE.MeshStandardMaterial({ color: 0xd9c7a0 });
+    const postGeo = new THREE.CylinderGeometry(0.1, 0.12, 1.2, 8);
+
+    for (let x = BOUNDS.minX; x <= BOUNDS.maxX; x += 4) {
+      const post = new THREE.Mesh(postGeo, postMat);
+      post.position.set(x, 0.6, BOUNDS.minZ - 0.5);
+      post.castShadow = true;
+      scene.add(post);
+    }
+    const rope = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.03, 0.03, BOUNDS.maxX - BOUNDS.minX, 6),
+      ropeMat
+    );
+    rope.rotation.z = Math.PI / 2;
+    rope.position.set(0, 1.0, BOUNDS.minZ - 0.5);
+    scene.add(rope);
+
+    // ═════════════════════════════════════
+    //  2단계: 소품
+    // ═════════════════════════════════════
+
+    // 3단계(충돌)·4단계(공격)에서 쓸 목록
+    const obstacles = []; // 플레이어가 통과하면 안 되는 물체
+    const monsters = [];  // 몬스터 목록
+    window.obstacles = obstacles;
+    window.monsters = monsters;
+
+    // 그룹 안의 모든 메시가 그림자를 만들고 받도록
+    function enableShadows(obj) {
+      obj.traverse((o) => {
+        if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+      });
+      return obj;
+    }
+
+    const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...extra });
+
+    // ───────── 집 ─────────
+    function makeHouse({ x, z, wallColor, roofColor, rotY = 0 }) {
+      const house = new THREE.Group();
+
+      const walls = new THREE.Mesh(new THREE.BoxGeometry(5, 3.2, 5), mat(wallColor));
+      walls.position.y = 1.6;
+      house.add(walls);
+
+      // 사각뿔 지붕 (원뿔의 면을 4개로)
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(4.2, 2.2, 4), mat(roofColor));
+      roof.position.y = 3.2 + 1.1;
+      roof.rotation.y = Math.PI / 4;
+      house.add(roof);
+
+      // 문 (돌길을 바라보는 +x 쪽 벽)
+      const door = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2, 1.1), mat(0x5a3a1e));
+      door.position.set(2.51, 1, 0);
+      house.add(door);
+
+      // 창문 2개
+      const glass = mat(0xbfe8ff, { emissive: 0x335566, roughness: 0.2 });
+      for (const wz of [-1.6, 1.6]) {
+        const win = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.8, 0.8), glass);
+        win.position.set(2.51, 2.1, wz);
+        house.add(win);
+      }
+
+      house.position.set(x, 0, z);
+      house.rotation.y = rotY;
+      scene.add(enableShadows(house));
+      obstacles.push(house);
+      return house;
+    }
+
+    // 돌길 양쪽에 집 4채 (문이 길 쪽을 보도록 회전)
+    makeHouse({ x: -8, z: 10, wallColor: 0xf2efe6, roofColor: 0x2f6fb0 });
+    makeHouse({ x: -8, z: 20, wallColor: 0xf5e1c0, roofColor: 0xc0563a });
+    makeHouse({ x:  8, z: 12, wallColor: 0xe6f0f2, roofColor: 0x3a8f7a, rotY: Math.PI });
+    makeHouse({ x:  8, z: 22, wallColor: 0xf2d9d9, roofColor: 0x2f6fb0, rotY: Math.PI });
+
+    // ───────── 나무 부두 ─────────
+    const DOCK_X = 18;
+    const dock = new THREE.Group();
+    const plankMat = mat(0x8b6a43);
+    const dockLength = 16;
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(3, 0.2, dockLength), plankMat);
+    deck.position.set(0, 0.35, 0);
+    dock.add(deck);
+    // 판자 사이 줄무늬
+    for (let i = 0; i < dockLength; i += 1) {
+      const gap = new THREE.Mesh(new THREE.BoxGeometry(3.02, 0.21, 0.05), mat(0x5e4529));
+      gap.position.set(0, 0.35, -dockLength / 2 + i);
+      dock.add(gap);
+    }
+    // 기둥
+    const pileGeo = new THREE.CylinderGeometry(0.15, 0.15, 1.6, 8);
+    for (let i = 0; i <= dockLength; i += 4) {
+      for (const side of [-1.4, 1.4]) {
+        const pile = new THREE.Mesh(pileGeo, mat(0x5e4529));
+        pile.position.set(side, -0.2, -dockLength / 2 + i);
+        dock.add(pile);
+      }
+    }
+    dock.position.set(DOCK_X, 0, -14 - dockLength / 2 + 2); // 모래사장에서 바다 쪽으로 뻗음
+    scene.add(enableShadows(dock));
+
+    // ───────── 작은 배 ─────────
+    const boat = new THREE.Group();
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.6, 3.6), mat(0xffffff));
+    hull.position.y = 0.15;
+    boat.add(hull);
+    const bow = new THREE.Mesh(new THREE.ConeGeometry(0.8, 1.2, 4), mat(0xffffff));
+    bow.rotation.set(-Math.PI / 2, Math.PI / 4, 0);
+    bow.scale.set(1, 1, 0.55);
+    bow.position.set(0, 0.15, -2.4);
+    boat.add(bow);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.12, 3.62), mat(0xd0342c));
+    stripe.position.y = 0.3;
+    boat.add(stripe);
+    const inside = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.05, 3.3), mat(0x8b6a43));
+    inside.position.y = 0.43;
+    boat.add(inside);
+    boat.position.set(DOCK_X + 2.8, 0, -24);
+    boat.rotation.y = 0.15;
+    scene.add(enableShadows(boat));
+    window.boat = boat; // 3단계에서 물결에 흔들리게 할 예정
+
+    // ───────── 야자수 ─────────
+    function makePalm(x, z, lean = 0.2, rotY = 0) {
+      const palm = new THREE.Group();
+      const trunkMat = mat(0x8a6a45);
+      // 줄기: 조금씩 기울어진 마디를 쌓아서 휘어진 느낌
+      let y = 0, offsetX = 0;
+      for (let i = 0; i < 6; i++) {
+        const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.2 - i * 0.015, 0.25 - i * 0.015, 1, 8), trunkMat);
+        seg.position.set(offsetX, y + 0.5, 0);
+        seg.rotation.z = -lean * (i / 6);
+        palm.add(seg);
+        y += 0.95;
+        offsetX += lean * (i / 6) * 0.9;
+      }
+      // 잎: 납작한 상자를 빙 둘러 아래로 늘어뜨림
+      const leafMat = mat(0x2f8f3a, { side: THREE.DoubleSide });
+      for (let i = 0; i < 7; i++) {
+        const pivot = new THREE.Group();
+        pivot.position.set(offsetX, y, 0);
+        pivot.rotation.y = (i / 7) * Math.PI * 2;
+        const leaf = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.05, 0.5), leafMat);
+        leaf.position.x = 1.2;
+        leaf.rotation.z = -0.45;
+        pivot.add(leaf);
+        palm.add(pivot);
+      }
+      // 코코넛
+      for (let i = 0; i < 3; i++) {
+        const coco = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), mat(0x5a3d1e));
+        const a = (i / 3) * Math.PI * 2;
+        coco.position.set(offsetX + Math.cos(a) * 0.25, y - 0.2, Math.sin(a) * 0.25);
+        palm.add(coco);
+      }
+      palm.position.set(x, 0, z);
+      palm.rotation.y = rotY;
+      scene.add(enableShadows(palm));
+      obstacles.push(palm);
+      return palm;
+    }
+
+    makePalm(-14, -4, 0.35, 0.3);
+    makePalm(-6, -10, 0.25, 2.0);
+    makePalm(7, -6, 0.3, -2.5);
+    makePalm(13, 0, 0.2, 1.2);
+    makePalm(-20, 4, 0.3, -0.8);
+    makePalm(24, -8, 0.4, 3.0);
+
+    // ───────── 바위 ─────────
+    function makeRock(x, z, size = 1) {
+      const rock = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(size, 0),
+        mat(0x7d7d78, { flatShading: true })
+      );
+      rock.position.set(x, size * 0.5, z);
+      rock.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, 0);
+      rock.scale.y = 0.7;
+      scene.add(enableShadows(rock));
+      obstacles.push(rock);
+      return rock;
+    }
+
+    // 등대 주변 바위 무더기 + 해변 곳곳
+    makeRock(-19, -11, 1.4);
+    makeRock(-25, -12, 1.2);
+    makeRock(-23, -8, 0.9);
+    makeRock(-17, -14, 0.8);
+    makeRock(2, -13, 0.7);
+    makeRock(12, -12, 1.0);
+
+    // ───────── 나무 상자 ─────────
+    function makeCrate(x, z, y = 0, rotY = 0) {
+      const crate = new THREE.Group();
+      const box = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat(0xb5874f));
+      crate.add(box);
+      // 테두리 띠
+      const bandMat = mat(0x7a5530);
+      for (const [w, h, d] of [[1.02, 0.12, 1.02], [1.02, 1.02, 0.12], [0.12, 1.02, 1.02]]) {
+        crate.add(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bandMat));
+      }
+      crate.position.set(x, y + 0.5, z);
+      crate.rotation.y = rotY;
+      scene.add(enableShadows(crate));
+      obstacles.push(crate);
+      return crate;
+    }
+
+    // 부두 입구에 쌓인 상자
+    makeCrate(15.5, -9, 0, 0.2);
+    makeCrate(15.3, -10.2, 0, -0.1);
+    makeCrate(15.4, -9.6, 1, 0.5);
+    // 집 옆 상자
+    makeCrate(-4.5, 14, 0, 0.3);
+    makeCrate(4.8, 18, 0, -0.4);
+
+    // ───────── 통 ─────────
+    function makeBarrel(x, z) {
+      const barrel = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.1, 14), mat(0x9a6b3c));
+      body.scale.set(1, 1, 1);
+      barrel.add(body);
+      for (const by of [-0.35, 0.35]) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.04, 6, 16), mat(0x444444, { metalness: 0.6 }));
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = by;
+        barrel.add(ring);
+      }
+      barrel.position.set(x, 0.55, z);
+      scene.add(enableShadows(barrel));
+      obstacles.push(barrel);
+      return barrel;
+    }
+
+    makeBarrel(20.5, -8.5);
+    makeBarrel(21.3, -9.3);
+    makeBarrel(-4.5, 8);
+    makeBarrel(4.5, 26);
+
+    // ───────── 등대 ─────────
+    const lighthouse = new THREE.Group();
+    const towerHeight = 12;
+    const stripes = 6;
+    for (let i = 0; i < stripes; i++) {
+      const h = towerHeight / stripes;
+      const rBottom = 1.8 - (i / stripes) * 0.7;
+      const rTop = 1.8 - ((i + 1) / stripes) * 0.7;
+      const seg = new THREE.Mesh(
+        new THREE.CylinderGeometry(rTop, rBottom, h, 20),
+        mat(i % 2 === 0 ? 0xffffff : 0xd0342c)
+      );
+      seg.position.y = h * i + h / 2;
+      lighthouse.add(seg);
+    }
+    // 전망대 바닥
+    const balcony = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.2, 20), mat(0x333333));
+    balcony.position.y = towerHeight + 0.1;
+    lighthouse.add(balcony);
+    // 불빛 방 (스스로 빛나는 유리)
+    const lamp = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.8, 0.8, 1.4, 16),
+      mat(0xfff2a8, { emissive: 0xffd84a, emissiveIntensity: 1.2, transparent: true, opacity: 0.85 })
+    );
+    lamp.position.y = towerHeight + 0.9;
+    lighthouse.add(lamp);
+    const lampLight = new THREE.PointLight(0xffd84a, 2, 25);
+    lampLight.position.y = towerHeight + 0.9;
+    lighthouse.add(lampLight);
+    // 지붕
+    const capRoof = new THREE.Mesh(new THREE.ConeGeometry(1.2, 1.2, 20), mat(0xd0342c));
+    capRoof.position.y = towerHeight + 2.2;
+    lighthouse.add(capRoof);
+
+    lighthouse.position.set(-22, 0, -10);
+    scene.add(enableShadows(lighthouse));
+    lamp.castShadow = false; // 빛나는 유리는 그림자 제외
+    obstacles.push(lighthouse);
+
+    // ───────── 몬스터 ─────────
+    // 게 몬스터: 해변에 출몰
+    function makeCrab(x, z) {
+      const crab = new THREE.Group();
+      const shellMat = mat(0xd9412b);
+
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.6, 16, 12), shellMat);
+      body.scale.set(1.3, 0.55, 1);
+      body.position.y = 0.55;
+      crab.add(body);
+
+      // 눈자루 + 눈
+      for (const ex of [-0.22, 0.22]) {
+        const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.35, 6), shellMat);
+        stalk.position.set(ex, 0.95, 0.35);
+        crab.add(stalk);
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), mat(0x111111));
+        eye.position.set(ex, 1.13, 0.35);
+        crab.add(eye);
+      }
+      // 집게발
+      for (const side of [-1, 1]) {
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.5, 6), shellMat);
+        arm.rotation.z = side * 1.0;
+        arm.rotation.x = -0.6;
+        arm.position.set(side * 0.75, 0.6, 0.35);
+        crab.add(arm);
+        const claw = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), shellMat);
+        claw.scale.set(1, 0.7, 1.4);
+        claw.position.set(side * 0.95, 0.7, 0.65);
+        crab.add(claw);
+      }
+      // 다리 3쌍
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 3; i++) {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.6, 5), shellMat);
+          leg.rotation.z = side * 1.1;
+          leg.position.set(side * 0.8, 0.35, -0.25 + i * 0.25);
+          crab.add(leg);
+        }
+      }
+
+      crab.position.set(x, 0, z);
+      crab.rotation.y = Math.PI * 0.1; // 대략 마을 쪽을 보도록
+      crab.userData = { kind: '게 몬스터', hp: 3, maxHp: 3, home: new THREE.Vector3(x, 0, z) };
+      scene.add(enableShadows(crab));
+      monsters.push(crab);
+      return crab;
+    }
+
+    // 슬라임: 마을까지 들어옴
+    function makeSlime(x, z, color = 0x4fd16a) {
+      const slime = new THREE.Group();
+      const body = new THREE.Mesh(
+        new THREE.SphereGeometry(0.8, 20, 16),
+        mat(color, { roughness: 0.25, transparent: true, opacity: 0.85 })
+      );
+      body.scale.set(1, 0.75, 1);
+      body.position.y = 0.6;
+      slime.add(body);
+      for (const ex of [-0.25, 0.25]) {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), mat(0x111111));
+        eye.position.set(ex, 0.8, 0.68);
+        slime.add(eye);
+      }
+      slime.position.set(x, 0, z);
+      slime.userData = { kind: '슬라임', hp: 2, maxHp: 2, home: new THREE.Vector3(x, 0, z) };
+      scene.add(enableShadows(slime));
+      monsters.push(slime);
+      return slime;
+    }
+
+    makeCrab(-3, -6);
+    makeCrab(9, -10);
+    makeCrab(-12, -12);
+    makeSlime(2, 6);
+    makeSlime(-3, 16, 0x6bb8ff);
+
+    // ───────── 화면 크기 변경 대응 ─────────
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // ───────── 렌더 루프 ─────────
+    renderer.setAnimationLoop(() => {
+      renderer.render(scene, camera);
+    });
+  </script>
+</body>
+</html>

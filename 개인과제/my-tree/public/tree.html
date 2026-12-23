@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>우리들의 트리</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="bg-night tree-green">
+  <main class="wrap">
+    <header>
+      <h1 id="title">트리를 불러오는 중…</h1>
+      <p class="sub" id="count"></p>
+    </header>
+    <span class="dday hidden" id="dday"></span>
+
+    <div class="tree-box" id="tree"></div>
+    <div class="pager hidden" id="pager">
+      <button type="button" id="prev" aria-label="이전 페이지">‹</button>
+      <span id="page-info"></span>
+      <button type="button" id="next" aria-label="다음 페이지">›</button>
+    </div>
+
+    <!-- 트리 주인에게만 -->
+    <section class="card hidden" id="welcome">
+      <p class="notice" style="margin:0 0 12px">
+        🎉 트리가 만들어졌어요!<br>
+        다른 기기에서도 메시지를 읽으려면 <strong>관리용 링크</strong>를 꼭 보관해 두세요.
+        이 링크가 있어야 주인으로 인정돼요.
+      </p>
+      <button class="btn ghost" type="button" id="copy-owner">관리용 링크 복사</button>
+    </section>
+    <div class="hidden" id="owner-actions" style="display:flex;flex-direction:column;gap:10px">
+      <button class="btn" type="button" id="share">내 트리 링크 공유하기</button>
+      <button class="btn ghost" type="button" id="open-deco" aria-expanded="false" aria-controls="deco-panel">🎨 트리 꾸미기</button>
+    </div>
+
+    <!-- 트리 꾸미기 (주인 전용). 바꾸는 즉시 위 트리에 미리 보임 -->
+    <section class="card deco-panel hidden" id="deco-panel" aria-labelledby="deco-title">
+      <h2 id="deco-title">트리 꾸미기</h2>
+      <div class="tree-box mini" id="deco-preview" aria-hidden="true"></div>
+      <div class="field">
+        <span class="label" id="deco-tree-label">트리 색</span>
+        <div class="choices deco" role="radiogroup" aria-labelledby="deco-tree-label" data-deco="tree"></div>
+      </div>
+      <div class="field">
+        <span class="label" id="deco-bg-label">배경</span>
+        <div class="choices deco" role="radiogroup" aria-labelledby="deco-bg-label" data-deco="bg"></div>
+      </div>
+      <div class="field">
+        <span class="label" id="deco-topper-label">꼭대기 장식</span>
+        <div class="choices deco" role="radiogroup" aria-labelledby="deco-topper-label" data-deco="topper"></div>
+      </div>
+      <div class="field">
+        <span class="label" id="deco-lights-label">조명</span>
+        <div class="choices deco" role="radiogroup" aria-labelledby="deco-lights-label" data-deco="lights"></div>
+      </div>
+      <p class="error" id="deco-error" role="alert"></p>
+      <div class="btn-row">
+        <button class="btn ghost" type="button" id="deco-cancel">취소</button>
+        <button class="btn" type="button" id="deco-save">저장하기</button>
+      </div>
+    </section>
+
+    <!-- 방문자에게만 -->
+    <div class="hidden" id="guest-actions" style="display:flex;flex-direction:column;gap:10px">
+      <button class="btn" type="button" id="open-add">오너먼트 달아주기</button>
+      <a class="btn ghost" href="/">나도 트리 만들기</a>
+    </div>
+
+    <section class="card hidden" id="not-found">
+      <p class="center" style="margin:0 0 16px">트리를 찾을 수 없어요. 주소를 다시 확인해 주세요.</p>
+      <a class="btn" href="/">새 트리 만들기</a>
+    </section>
+  </main>
+
+  <!-- 오너먼트 달기 -->
+  <dialog id="add-dialog" aria-labelledby="add-title">
+    <form class="modal-body" id="add-form" novalidate>
+      <button class="modal-close" type="button" data-close aria-label="닫기">×</button>
+      <h2 id="add-title">오너먼트 달아주기</h2>
+      <div class="field">
+        <span class="label" id="tray-label">담은 오너먼트 <b id="tray-count">1</b>/5 · 눌러서 고르고 아래에서 모양과 색을 바꿔요</span>
+        <div class="tray" id="tray" role="group" aria-labelledby="tray-label"></div>
+      </div>
+      <div class="field">
+        <span class="label" id="shape-label">선택한 오너먼트의 모양</span>
+        <div class="choices shapes" role="radiogroup" aria-labelledby="shape-label" id="shapes"></div>
+      </div>
+      <div class="field">
+        <span class="label" id="color-label">색깔</span>
+        <div class="colors" role="radiogroup" aria-labelledby="color-label" id="colors"></div>
+      </div>
+      <div class="field">
+        <label for="from">보내는 사람</label>
+        <input type="text" id="from" maxlength="10" placeholder="닉네임 (트리에 보여요)" required>
+      </div>
+      <div class="field">
+        <label for="message">메시지</label>
+        <textarea id="message" maxlength="300" placeholder="크리스마스에 전할 말을 적어 주세요. 담은 오너먼트 모두에 함께 걸리고, 트리 주인만 볼 수 있어요." required></textarea>
+        <div class="counter"><span id="msg-count">0</span>/300</div>
+      </div>
+      <p class="error" id="add-error" role="alert"></p>
+      <button class="btn" type="submit" id="add-submit">트리에 달기</button>
+    </form>
+  </dialog>
+
+  <!-- 오너먼트 보기 -->
+  <dialog id="view-dialog" aria-labelledby="view-title">
+    <div class="modal-body">
+      <button class="modal-close" type="button" data-close aria-label="닫기">×</button>
+      <div class="preview" id="view-icon"></div>
+      <h2 id="view-title"></h2>
+      <div id="view-content"></div>
+      <button class="btn" type="button" data-close>닫기</button>
+    </div>
+  </dialog>
+
+  <script src="/js/art.js"></script>
+  <script src="/js/tree.js"></script>
+</body>
+</html>

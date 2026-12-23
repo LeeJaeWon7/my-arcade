@@ -1,0 +1,25 @@
+{
+  "trees": {
+    "ZPdncdbR": {
+      "id": "ZPdncdbR",
+      "name": "산타",
+      "theme": "night",
+      "ownerKey": "k7ZFUKZPK-siXhHnE9DEnGxX",
+      "createdAt": "2026-12-22T08:01:09.192Z",
+      "ornaments": []
+    },
+    "INRa-ZII": {
+      "id": "INRa-ZII",
+      "name": "ㅇㅇㅇ",
+      "deco": {
+        "tree": "green",
+        "bg": "night",
+        "topper": "star",
+        "lights": "icy"
+      },
+      "ownerKey": "9BUogxtneptpxqFIYmltNGs7",
+      "createdAt": "2026-12-22T08:13:13.670Z",
+      "ornaments": []
+    }
+  }
+}

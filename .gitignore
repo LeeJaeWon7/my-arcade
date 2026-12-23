@@ -1,0 +1,9 @@
+# 비밀 키가 들어갈 수 있는 파일은 올리지 않음
+.env
+.env.*
+!.env.example
+
+# 설치 파일 · 운영체제 찌꺼기
+node_modules/
+.DS_Store
+Thumbs.db

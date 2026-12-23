@@ -1,0 +1,96 @@
+// 부동산 정보 사이트 - 정적 파일 서버 + 공공데이터 API 프록시
+// 외부 패키지 없이 Node.js만으로 동작합니다.  실행: node server.js
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
+const PORT = process.env.PORT || 3000;
+const ROOT = path.join(__dirname, 'public');
+
+// .env 파일에서 서비스 키 읽기 (DATA_GO_KR_KEY=...)
+function loadEnv() {
+  const envPath = path.join(__dirname, '.env');
+  if (!fs.existsSync(envPath)) return;
+  for (const line of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
+    if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
+  }
+}
+loadEnv();
+
+const SERVICE_KEY = (process.env.DATA_GO_KR_KEY || '').trim();
+
+// 국토교통부 아파트 매매 실거래가 자료
+const API_URL = 'https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade';
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+};
+
+function sendJson(res, status, obj) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify(obj));
+}
+
+async function handleAptTrade(req, res, url) {
+  const lawd = url.searchParams.get('lawd') || '';
+  const ymd = url.searchParams.get('ymd') || '';
+  if (!/^\d{5}$/.test(lawd) || !/^\d{6}$/.test(ymd)) {
+    return sendJson(res, 400, { error: 'BAD_PARAMS', message: '지역코드(5자리)와 계약년월(YYYYMM)이 필요합니다.' });
+  }
+  if (!SERVICE_KEY) {
+    return sendJson(res, 503, { error: 'NO_KEY', message: '서버에 공공데이터포털 서비스 키가 설정되지 않았습니다. .env 파일을 확인하세요.' });
+  }
+  // 포털의 "Encoding" 키(이미 % 인코딩됨)와 "Decoding" 키 모두 허용
+  const key = /%[0-9A-Fa-f]{2}/.test(SERVICE_KEY) ? SERVICE_KEY : encodeURIComponent(SERVICE_KEY);
+  const target = `${API_URL}?serviceKey=${key}&LAWD_CD=${lawd}&DEAL_YMD=${ymd}&pageNo=1&numOfRows=1000`;
+
+  try {
+    const upstream = await fetch(target, { signal: AbortSignal.timeout(15000) });
+    const text = await upstream.text();
+    res.writeHead(upstream.ok ? 200 : 502, {
+      'Content-Type': 'application/xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=600',
+    });
+    res.end(text);
+  } catch (err) {
+    sendJson(res, 502, { error: 'UPSTREAM', message: `공공데이터 API 호출 실패: ${err.message}` });
+  }
+}
+
+function serveStatic(req, res, url) {
+  let filePath = path.normalize(path.join(ROOT, decodeURIComponent(url.pathname)));
+  if (!filePath.startsWith(ROOT)) {
+    res.writeHead(403);
+    return res.end('Forbidden');
+  }
+  if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
+    filePath = path.join(filePath, 'index.html');
+  }
+  fs.readFile(filePath, (err, data) => {
+    if (err) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end('404 Not Found');
+    }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(filePath)] || 'application/octet-stream' });
+    res.end(data);
+  });
+}
+
+http
+  .createServer((req, res) => {
+    const url = new URL(req.url, `http://${req.headers.host}`);
+    if (url.pathname === '/api/status') return sendJson(res, 200, { hasKey: Boolean(SERVICE_KEY) });
+    if (url.pathname === '/api/apt-trade') return handleAptTrade(req, res, url);
+    serveStatic(req, res, url);
+  })
+  .listen(PORT, () => {
+    console.log(`부동산 정보 사이트: http://localhost:${PORT}`);
+    console.log(SERVICE_KEY ? '공공데이터 서비스 키: 설정됨' : '공공데이터 서비스 키: 없음 (샘플 데이터 모드만 사용 가능)');
+  });

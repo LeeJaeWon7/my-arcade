@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>우리들의 트리 - 친구들이 꾸며주는 크리스마스 트리</title>
+  <meta name="description" content="내 트리를 만들고 링크를 공유하면, 친구들이 오너먼트와 메시지를 달아줘요. 메시지는 크리스마스에 열려요.">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="bg-night tree-green">
+  <main class="wrap">
+    <header>
+      <h1>우리들의 트리 🎄</h1>
+      <p class="sub">트리를 만들고 링크를 공유하세요.<br>친구들이 달아준 메시지는 <strong>크리스마스</strong>에 열려요.</p>
+    </header>
+
+    <div class="tree-box" id="preview"></div>
+
+    <form class="card" id="create-form" novalidate>
+      <div class="field">
+        <label for="name">내 이름 (트리 주인)</label>
+        <input type="text" id="name" maxlength="12" placeholder="예: 산타" autocomplete="nickname" required>
+      </div>
+      <div class="field">
+        <span class="label" id="theme-label">트리 테마 <small>(만든 뒤 '트리 꾸미기'에서 더 바꿀 수 있어요)</small></span>
+        <div class="choices themes" role="radiogroup" aria-labelledby="theme-label" id="themes"></div>
+      </div>
+      <p class="error" id="error" role="alert"></p>
+      <button class="btn" type="submit" id="create-btn">내 트리 만들기</button>
+    </form>
+
+    <section class="card hidden" id="mine">
+      <h2 style="margin:0 0 12px;font-size:20px">내가 만든 트리</h2>
+      <ul class="my-trees" id="my-list"></ul>
+    </section>
+
+    <footer>메시지는 트리 주인만, 크리스마스부터 읽을 수 있어요.</footer>
+  </main>
+
+  <script src="/js/art.js"></script>
+  <script>
+    const THEMES = [
+      { id: 'forest', name: '숲속', colors: ['#3aa35f', '#0d2236'], deco: { tree: 'green', bg: 'night', topper: 'star', lights: 'gold' } },
+      { id: 'snow', name: '눈꽃', colors: ['#a9d3c3', '#bcd9ee'], deco: { tree: 'mint', bg: 'sky', topper: 'star', lights: 'rainbow' } },
+      { id: 'berry', name: '딸기', colors: ['#f49cbb', '#6e1d45'], deco: { tree: 'pink', bg: 'berry', topper: 'heart', lights: 'gold' } },
+      { id: 'night', name: '밤하늘', colors: ['#2b8a8a', '#04061a'], deco: { tree: 'teal', bg: 'space', topper: 'moon', lights: 'icy' } },
+    ];
+    let theme = THEMES[0];
+    const drawPreview = () => drawTree(document.getElementById('preview'), sample, { deco: theme.deco });
+
+    // 미리보기 트리 (샘플 오너먼트)
+    const sample = ['ball', 'star', 'heart', 'gift', 'bell', 'candy', 'snow', 'sock', 'ball', 'heart', 'star']
+      .map((shape, i) => ({ id: 's' + i, shape, color: COLORS[(i * 3) % COLORS.length], from: '' }));
+    drawPreview();
+
+    const themesEl = document.getElementById('themes');
+    function renderThemes() {
+      themesEl.replaceChildren(...THEMES.map((t) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip';
+        b.setAttribute('role', 'radio');
+        b.setAttribute('aria-checked', String(t.id === theme.id));
+        b.innerHTML = `<span class="theme-dot" style="background:linear-gradient(135deg, ${t.colors[0]} 50%, ${t.colors[1]} 50%)"></span>`;
+        b.append(t.name);
+        b.addEventListener('click', () => {
+          theme = t;
+          applyDeco(t.deco);
+          drawPreview();
+          renderThemes();
+          themesEl.querySelector('[aria-checked="true"]').focus();
+        });
+        return b;
+      }));
+    }
+    renderThemes();
+
+    document.getElementById('create-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('name').value.trim();
+      const err = document.getElementById('error');
+      if (!name) { err.textContent = '이름을 입력해 주세요.'; return; }
+      const btn = document.getElementById('create-btn');
+      btn.disabled = true;
+      err.textContent = '';
+      try {
+        const res = await fetch('/api/trees', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, deco: theme.deco }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message);
+        MyTrees.add({ id: data.id, name, key: data.ownerKey });
+        location.href = `/t/${data.id}?new=1`;
+      } catch (ex) {
+        err.textContent = ex.message || '트리를 만들지 못했어요. 잠시 후 다시 시도해 주세요.';
+        btn.disabled = false;
+      }
+    });
+
+    const mine = MyTrees.list();
+    if (mine.length) {
+      document.getElementById('mine').classList.remove('hidden');
+      document.getElementById('my-list').replaceChildren(...mine.map((t) => {
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.href = `/t/${encodeURIComponent(t.id)}`;
+        a.textContent = `${t.name}님의 트리`;
+        const arrow = document.createElement('span');
+        arrow.textContent = '→';
+        a.appendChild(arrow);
+        li.appendChild(a);
+        return li;
+      }));
+    }
+
+    startSnow();
+  </script>
+</body>
+</html>

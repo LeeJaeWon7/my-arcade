@@ -4,16 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>내 작품 포트폴리오</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site-nav.css">
 <link rel="stylesheet" href="style.css">
-<meta name="claude:search" content="비개발자가 AI와 대화하며 만든 작품을 모아 둔 개인 포트폴리오 페이지. 2D 슈팅 게임, 3D 아파트 구경, 1인칭 바닷가 RPG 세 작품을 카드로 보여 주고 바로 실행해 볼 수 있다. 아래에는 방문자가 닉네임과 소감을 남기는 방명록이 있다. 따뜻한 크림색과 갈색 톤의 개인 홈페이지.">
+<meta name="claude:search" content="비개발자가 AI와 대화하며 만든 작품을 모아 둔 개인 포트폴리오 페이지. 2D 슈팅 게임, 3D 아파트 구경, 1인칭 바닷가 RPG 세 작품을 카드로 보여 주고 바로 실행해 볼 수 있다. 아래에는 방문자가 닉네임과 소감을 남기는 방명록이 있다. 햇살 같은 살구·버터·민트 색을 쓴 밝고 따뜻한 홈페이지.">
 </head>
 <body>
 
 <!-- 공통 메뉴 -->
 <nav class="site-nav">
   <div class="site-nav__inner">
-    <a class="site-nav__logo" href="#about">🌱 <span>내 작품 노트</span></a>
+    <a class="site-nav__logo" href="#about"><i class="sprout" aria-hidden="true">🌱</i> <span>내 작품 노트</span></a>
     <ul class="site-nav__menu">
       <li><a href="#about">소개</a></li>
       <li><a href="#works">작품</a></li>
@@ -26,28 +29,32 @@
 <main class="wrap">
   <!-- 내 소개 -->
   <header class="hero" id="about">
-    <div class="avatar">🌱</div>
-    <span class="eyebrow">비개발자 · AI와 함께 만드는 중</span>
-    <h1>코드는 몰라도,<br><em>대화로 만든</em> 작품들이에요</h1>
-    <p>반복 업무를 AI로 덜어내는 법을 배우는 직장인입니다. Claude Code와 대화하면서 2D 게임과 3D 공간을 하나씩 만들어 보고 있어요. 천천히, 꾸준히 배우는 중!</p>
+    <div class="hero-text">
+      <div class="hero-top">
+        <div class="avatar" aria-hidden="true">🌱</div>
+        <span class="eyebrow">비개발자 · AI와 함께 만드는 중</span>
+      </div>
+      <h1>코드는 몰라도,<br><em>대화로 만든</em> 작품들이에요</h1>
+      <p>반복 업무를 AI로 덜어내는 법을 배우는 직장인입니다. Claude Code와 대화하면서 2D 게임과 3D 공간을 하나씩 만들어 보고 있어요. 천천히, 꾸준히 배우는 중!</p>
+    </div>
     <div class="stats">
-      <div class="stat"><b>3</b><span>완성한 작품</span></div>
-      <div class="stat"><b>2D · 3D</b><span>게임 · 공간</span></div>
-      <div class="stat"><b id="guestTotal">0</b><span>방명록 글</span></div>
+      <div class="stat"><span>완성한 작품</span><b class="c-yellow">3</b></div>
+      <div class="stat"><span>만든 장르</span><b class="c-cyan">2D·3D</b></div>
+      <div class="stat"><span>방명록 글</span><b class="c-pink" id="guestTotal">0</b></div>
     </div>
   </header>
 
   <!-- 작품 카드 -->
   <section class="block" id="works">
     <div class="sec-head">
-      <h2>🎨 작품</h2>
+      <h2>작품</h2>
       <p>카드를 눌러 새 탭에서 바로 실행해 보세요</p>
     </div>
     <div class="cards">
-      <article class="card">
+      <article class="card" style="--genre: 184, 70, 38; --tint: #FFE9DF">
         <div class="thumb">
           <img src="thumbs/game.png" alt="별빛 요격대 시작 화면">
-          <span class="badge">🕹️ 2D 게임</span>
+          <span class="badge">2D 게임</span>
         </div>
         <div class="card-body">
           <h3>별빛 요격대</h3>
@@ -58,10 +65,10 @@
         </div>
       </article>
 
-      <article class="card">
+      <article class="card" style="--genre: 138, 92, 0; --tint: #FFF1C9">
         <div class="thumb">
           <img src="thumbs/home-3d.png" alt="우리 집 3D 아파트 전체 보기">
-          <span class="badge">🏠 3D 공간</span>
+          <span class="badge">3D 공간</span>
         </div>
         <div class="card-body">
           <h3>우리 집 3D 구경</h3>
@@ -72,10 +79,10 @@
         </div>
       </article>
 
-      <article class="card">
+      <article class="card" style="--genre: 20, 115, 98; --tint: #DDF4EE">
         <div class="thumb">
           <img src="thumbs/world.png" alt="바닷가 마을 미니 RPG 1인칭 화면">
-          <span class="badge">⚔️ 3D 게임</span>
+          <span class="badge">3D 게임</span>
         </div>
         <div class="card-body">
           <h3>바닷가 마을 미니 RPG</h3>
@@ -91,7 +98,7 @@
   <!-- 방명록 -->
   <section class="block" id="guestbook">
     <div class="sec-head">
-      <h2>💬 방명록</h2>
+      <h2>방명록</h2>
       <p>작품을 보고 느낀 점을 남겨 주세요</p>
     </div>
     <div class="guest">
@@ -101,12 +108,11 @@
           <input id="nick" maxlength="20" placeholder="예: 바닷가탐험가">
         </div>
         <div class="field">
-          <label for="msg">소감</label>
+          <div class="label-row"><label for="msg">소감</label><div class="count"><span id="msgCount">0</span> / 200</div></div>
           <textarea id="msg" maxlength="200" placeholder="어떤 작품이 제일 재미있었나요?"></textarea>
-          <div class="count"><span id="msgCount">0</span> / 200</div>
         </div>
         <p class="error" id="formError"></p>
-        <button type="submit">남기기 ✍️</button>
+        <button type="submit">남기기</button>
         <p class="note" id="guestNote"></p>
       </form>
       <div class="entries" id="entries"></div>
@@ -114,7 +120,7 @@
   </section>
 </main>
 
-<footer>© 2026 · 천천히, 꾸준히 배우는 중 🌱</footer>
+<footer>© 2026 · 천천히, 꾸준히 배우는 중</footer>
 
 <script src="script.js"></script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>

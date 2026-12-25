@@ -73,6 +73,7 @@ const Detail = (() => {
         <p class="legend muted"><span class="key-dot"></span>개별 거래 <span class="key-line"></span>월 중위 ${K.price}</p>
         <div id="detail-chart" class="chart"></div>
       </div>
+      <div class="card" id="detail-ratio"></div>
       <div class="card">
         <h2 id="detail-history-title"></h2>
         <div class="table-wrap"><table class="data-table">
@@ -84,6 +85,7 @@ const Detail = (() => {
       b.addEventListener('click', () => location.replace(Data.detailHash({ ...d, kind: b.dataset.kind }, { umdNm, aptNm })))
     );
     if (!rows.length) return;
+    Ratio.detail($('detail-ratio'), { lawd: d.lawd, ymd: d.ymd, umdNm, aptNm });
 
     function select(type) {
       const list = rows.filter((r) => r.type === type);

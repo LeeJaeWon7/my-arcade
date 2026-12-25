@@ -107,6 +107,30 @@
         </div>
 
         <div class="card">
+          <h2>단지별 전세가율</h2>
+          <p class="apt-tip muted">매매가에 비해 전세가가 몇 %인지 비교해요.</p>
+          <button type="button" id="ratio-start" class="btn ghost">전세가율 보기</button>
+          <p id="ratio-status" class="status muted" role="status"></p>
+          <div id="ratio-body" class="hidden">
+            <div class="table-toolbar">
+              <span id="ratio-summary"></span>
+              <label class="inline">정렬
+                <select id="ratio-sort">
+                  <option value="high">높은순</option>
+                  <option value="low">낮은순</option>
+                  <option value="many">거래 많은순</option>
+                </select>
+              </label>
+            </div>
+            <div class="table-wrap tall"><table class="data-table">
+              <thead><tr id="ratio-head"></tr></thead>
+              <tbody id="ratio-tbody"></tbody>
+            </table></div>
+            <p id="ratio-note" class="disclaimer"></p>
+          </div>
+        </div>
+
+        <div class="card">
           <div class="table-toolbar">
             <h2><span id="table-title"></span> <small id="trade-count" class="muted"></small></h2>
             <label class="inline">정렬
@@ -261,6 +285,7 @@
   <script src="js/data.js"></script>
   <script src="js/favorites.js"></script>
   <script src="js/chart.js"></script>
+  <script src="js/ratio.js"></script>
   <script src="js/trade.js"></script>
   <script src="js/detail.js"></script>
   <script src="js/calculators.js"></script>

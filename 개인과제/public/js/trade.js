@@ -139,6 +139,7 @@ const Trade = (() => {
     renderHero(rows, rows.filter((r) => r.ym === data.ymd));
     renderTrend(rows);
     renderApts(named, keyword);
+    Ratio.home({ lawd: data.lawd, ymd: data.ymd, area: AREAS[$('area-filter').value], keyword });
     renderTable(named.filter((r) => r.ym === data.ymd));
   }
 

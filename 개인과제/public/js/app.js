@@ -23,6 +23,7 @@
 
   bindManwonHints();
   Fav.init();
+  Ratio.init();
   Trade.init(Detail.parse(location.hash));
   Calculators.init();
   route();

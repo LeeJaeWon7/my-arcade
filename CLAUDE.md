@@ -5,7 +5,7 @@
 ## 구성
 - `/` 포트폴리오: 정적 페이지. GitHub Pages로 공개 https://leejaewon7.github.io/my-arcade/
 - `개인과제/` 집알지: 아파트 실거래가 사이트. Render로 공개 https://jibalji.onrender.com (설정 `render.yaml`)
-  - `server.js` API 프록시(패키지 없음), `public/js/` data(불러오기·통계) · favorites(관심 단지, localStorage) · chart(SVG) · trade(첫 화면) · detail(단지 상세) · regions(지역 코드)
+  - `server.js` API 프록시(패키지 없음), `public/js/` data(불러오기·통계) · favorites(관심 단지, localStorage) · ratio(전세가율, 갱신 계약 제외) · chart(SVG) · trade(첫 화면) · detail(단지 상세) · regions(지역 코드)
 - 나머지 작품은 `README.md` 참고
 
 ## 집알지에서 알아둘 점
@@ -21,4 +21,4 @@
 - `main`에 합치기 전에 사용자에게 묻는다. 합치면 Pages는 자동 반영되고, Render는 자동 배포가 안 된다(GitHub 연결은 사용자가 안 하기로 함). 합친 뒤 Manual Deploy를 눌러 달라고 안내하고, 배포 후 공개 사이트를 확인한다.
 
 ## 다음 후보
-- 전세가율(매매가 대비 전세가), 관심 단지에 전월세 표시
+- 관심 단지에 전월세 표시

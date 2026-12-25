@@ -26,5 +26,6 @@
   Ratio.init();
   Trade.init(Detail.parse(location.hash));
   Calculators.init();
+  Move.init();
   route();
 })();

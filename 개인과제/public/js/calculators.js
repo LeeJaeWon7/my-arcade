@@ -137,6 +137,12 @@ const Calculators = (() => {
   const SALE_TABLE = [[5000, 0.6, 25], [20000, 0.5, 80], [90000, 0.4], [120000, 0.5], [150000, 0.6], [Infinity, 0.7]];
   const LEASE_TABLE = [[5000, 0.5, 20], [10000, 0.4, 30], [60000, 0.3], [120000, 0.4], [150000, 0.5], [Infinity, 0.6]];
 
+  // 매매 중개보수 상한 (만원, 부가세 별도)
+  function saleFee(price) {
+    const [, rate, cap = Infinity] = SALE_TABLE.find(([limit]) => price < limit);
+    return Math.min((price * rate) / 100, cap);
+  }
+
   function calcFee() {
     const type = radio('fee-type');
     const deposit = val('fee-price');
@@ -186,5 +192,5 @@ const Calculators = (() => {
     bind('fee-form', calcFee);
   }
 
-  return { init, loanSchedule, generalRate };
+  return { init, loanSchedule, generalRate, saleFee };
 })();

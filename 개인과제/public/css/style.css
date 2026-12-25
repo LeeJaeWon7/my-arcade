@@ -46,7 +46,7 @@ main.container { padding: 28px 20px 48px; }
 label { display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; font-weight: 600; margin-bottom: 14px; }
 label.inline { flex-direction: row; align-items: center; margin: 0; }
 label.radio, label.checkbox { flex-direction: row; align-items: center; gap: 8px; font-weight: 400; margin-bottom: 8px; }
-input[type="number"], input[type="text"], input[type="month"], select {
+input[type="number"], input[type="text"], input[type="month"], input[type="date"], select {
   font: inherit; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; min-width: 0;
 }
 input:focus, select:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
@@ -176,6 +176,23 @@ h3 { font-size: 0.95rem; margin: 18px 0 4px; }
 .summary .big .sub { font-size: 0.85rem; color: var(--muted); }
 .summary .row { display: flex; justify-content: space-between; padding: 8px 2px; border-bottom: 1px dashed var(--line); }
 .summary .row span:last-child { font-weight: 700; font-variant-numeric: tabular-nums; }
+/* 갈아타기 */
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+.pair input, .pair select, #mv-form label > input, #mv-form label > select { width: 100%; }
+#mv-form [data-finder] { margin-bottom: 14px; }
+#mv-form [data-finder] summary { margin: 4px 0 10px; }
+#mv-form .checkbox input { width: auto; }
+.note { font-weight: 400; font-size: 0.8rem; color: var(--muted); }
+#mv-detail .total { border-bottom: 0; font-weight: 700; color: var(--primary); }
+#mv-detail .row { gap: 12px; }
+#mv-detail .row span:last-child { text-align: right; }
+#mv-detail .table-wrap { min-width: 0; }
+#mv-detail tr.on { background: var(--accent); }
+.checks { margin: 0; padding-left: 18px; font-size: 0.9rem; display: grid; gap: 6px; }
+#mv-apts-card { margin-top: 16px; }
+#mv-find { margin-top: 12px; }
+#move .calc-grid > * { min-width: 0; }
+
 details summary { cursor: pointer; margin-top: 16px; font-weight: 600; color: var(--primary); }
 .disclaimer { font-size: 0.8rem; color: var(--muted); margin: 16px 0 0; }
 
@@ -206,6 +223,10 @@ details summary { cursor: pointer; margin-top: 16px; font-weight: 600; color: va
   #fav-box .disclaimer { margin-top: 8px; font-size: 0.75rem; }
   #fav-list { display: flex; overflow-x: auto; margin-top: 8px; }
   #fav-list .apt-item { flex: 0 0 min(240px, 82%); }
+  #mv-summary .value { font-size: 1.5rem; }
+  #mv-detail .data-table th, #mv-detail .data-table td { padding: 9px 8px; font-size: 0.82rem; }
+  #mv-detail .data-table td:first-child { white-space: normal; }
+  #mv-form input, #mv-form select { font-size: 16px; padding: 9px 8px; }
   .hero { margin-top: 12px; padding: 16px 20px; }
   .hero-value { font-size: 1.9rem; }
   .stats { grid-template-columns: 1fr 1fr; }

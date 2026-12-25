@@ -7,6 +7,7 @@ const Move = (() => {
   const big = (label, value, sub) => `<div class="big"><div class="label">${label}</div><div class="value">${value}</div><div class="sub">${sub}</div></div>`;
   const MAX_HOMES = 4;
   const MAX_TARGETS = 5;
+  const PAGE = 10; // 살 수 있는 아파트를 한 번에 보여주는 수
   const targets = ['11680']; // 사고 싶은 지역 코드
   const limits = new Map(); // 지역별로 살 수 있는 최대 금액 (만원)
   let listTicket = 0;
@@ -351,18 +352,36 @@ const Move = (() => {
     $('mv-find').disabled = true;
   }
 
+  // 10개씩 보여주고, 남은 것이 있으면 더 보기 버튼을 둔다
+  function showMore(section, cards) {
+    const list = section.querySelector('.apt-list');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn ghost more';
+    const next = () => {
+      const from = list.children.length;
+      list.insertAdjacentHTML('beforeend', cards.slice(from, from + PAGE).join(''));
+      const left = cards.length - list.children.length;
+      button.textContent = `다음 ${Math.min(PAGE, left)}개 더 보기 (${Fmt.num(list.children.length)} / ${Fmt.num(cards.length)})`;
+      if (!left) button.remove();
+      return list.children[from];
+    };
+    section.append(button);
+    next();
+    button.addEventListener('click', () => next()?.focus({ preventScroll: true })); // 키보드로도 이어서 볼 수 있게
+  }
+
   // 지역을 하나씩 불러오는 대로 이어서 보여준다
   async function findApts() {
     const my = ++listTicket;
     const large = $('mv-large').value === 'large';
     const codes = targets.filter((c) => limits.has(c));
-    const show = codes.length > 1 ? 10 : 30; // 지역이 여러 곳이면 한 곳이 목록을 다 차지하지 않게
     let total = 0, sample = false;
     $('mv-list').innerHTML = '';
     for (const [i, lawd] of codes.entries()) {
       const { sido, name } = Data.regionName(lawd), limit = limits.get(lawd);
       $('mv-list-status').textContent = `${name}의 최근 1년 거래에서 찾는 중…${codes.length > 1 ? ` (${i + 1}/${codes.length})` : ''}`;
-      let note, cards = '';
+      let note, cards = [];
       try {
         const d = await Data.load(lawd, Data.lastMonth());
         if (my !== listTicket) return;
@@ -372,17 +391,20 @@ const Move = (() => {
           .filter((x) => x.last.price <= limit)
           .sort((a, b) => b.last.price - a.last.price);
         total += found.length;
-        note = found.length ? `${won(limit)} 이하 평형 ${Fmt.num(found.length)}개${found.length > show ? ` 중 비싼 순 ${show}개` : ''}` : '이 금액으로 거래된 아파트가 최근 1년 동안 없어요.';
-        cards = found.slice(0, show).map(({ last, n }) => `<a class="apt-card" href="${Data.detailHash(d, last)}">
+        note = found.length ? `${won(limit)} 이하 평형 ${Fmt.num(found.length)}개${found.length > 1 ? ' · 비싼 순' : ''}` : '이 금액으로 거래된 아파트가 최근 1년 동안 없어요.';
+        cards = found.map(({ last, n }) => `<a class="apt-card" href="${Data.detailHash(d, last)}">
           <span class="apt-name">${Fmt.esc(last.aptNm)}</span>
           <span class="muted">${Fmt.esc(last.umdNm)} · ${Fmt.esc(last.buildYear)}년 · 1년간 ${n}건</span>
           <span class="apt-price">${won(last.price)}</span>
-          <span class="muted">${Data.lastLabel(last)}</span></a>`).join('');
+          <span class="muted">${Data.lastLabel(last)}</span></a>`);
       } catch {
         if (my !== listTicket) return;
         note = '불러오지 못했습니다. 잠시 후 다시 눌러 주세요.';
       }
-      $('mv-list').insertAdjacentHTML('beforeend', `<section><h3>${sido} ${name} <span class="muted">${note}</span></h3><div class="apt-list">${cards}</div></section>`);
+      const section = document.createElement('section');
+      section.innerHTML = `<h3>${sido} ${name} <span class="muted">${note}</span></h3><div class="apt-list"></div>`;
+      $('mv-list').append(section);
+      showMore(section, cards);
     }
     $('mv-list-status').textContent = `${sample ? '가상 데이터 · ' : ''}${codes.length}개 지역에서 살 수 있는 평형을 모두 ${Fmt.num(total)}개 찾았어요.`;
   }

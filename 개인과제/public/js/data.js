@@ -200,7 +200,7 @@ const Data = (() => {
     if (d.sample)
       return `<p>⚠️ <strong>지금 보이는 단지와 가격은 모두 가상 데이터입니다.</strong> 실제 거래가 아니에요.</p>
         <details><summary>실제 데이터 연결 방법</summary>
-        <p><a href="https://www.data.go.kr" target="_blank" rel="noopener">data.go.kr</a>에서 "국토교통부_아파트 매매 실거래가 자료" 활용신청 →
+        <p><a href="https://www.data.go.kr" target="_blank" rel="noopener">data.go.kr</a>에서 "국토교통부_아파트 매매 실거래가 상세 자료" 활용신청 →
         <code>.env</code> 파일에 <code>DATA_GO_KR_KEY=발급받은키</code> 입력 → 서버 재시작</p></details>`;
     if (d.failed.length)
       return `<p>${d.failed.map(Fmt.ym).join(', ')} 자료를 불러오지 못해 그래프와 집계에서 빠졌습니다. 잠시 후 다시 조회해 주세요.</p>`;

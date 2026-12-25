@@ -20,8 +20,8 @@ loadEnv();
 
 const SERVICE_KEY = (process.env.DATA_GO_KR_KEY || '').trim();
 
-// 국토교통부 아파트 매매 실거래가 자료
-const API_URL = 'https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade';
+// 국토교통부 아파트 매매 실거래가 상세 자료 (이름이 비슷한 '아파트 매매 실거래가 자료'와는 활용신청이 따로다)
+const API_URL = 'https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -51,16 +51,34 @@ function sendXml(res, status, text, cacheable) {
   res.end(text);
 }
 
-// 공공 API는 가끔 응답이 없어서, 연결에 실패하면 한 번 더 시도한다
+// 공공 API는 보통 2초 안에 답하지만 가끔 아예 응답이 없어서, 짧게 기다리고 최대 4번 시도한다
 async function fetchText(target) {
   for (let attempt = 1; ; attempt++) {
     try {
-      const upstream = await fetch(target, { signal: AbortSignal.timeout(8000) });
+      const upstream = await fetch(target, { signal: AbortSignal.timeout(4000) });
       return { ok: upstream.ok, text: await upstream.text() };
     } catch (err) {
-      if (attempt === 2) throw err;
+      if (attempt === 4) throw err;
     }
   }
+}
+
+// 정상 응답의 resultCode는 000
+const isOk = (page) => page.ok && /<resultCode>\s*0+\s*<\/resultCode>/.test(page.text);
+
+// 한 번에 1000건까지만 받을 수 있어서, 거래가 더 많은 달은 다음 쪽도 받아 하나로 합친다
+const PAGE_SIZE = 1000;
+async function fetchAllPages(target) {
+  const first = await fetchText(`${target}&pageNo=1&numOfRows=${PAGE_SIZE}`);
+  if (!isOk(first)) return first;
+  const total = Number(first.text.match(/<totalCount>\s*(\d+)/)?.[1] || 0);
+  let more = '';
+  for (let page = 2; page <= Math.ceil(total / PAGE_SIZE); page++) {
+    const next = await fetchText(`${target}&pageNo=${page}&numOfRows=${PAGE_SIZE}`);
+    if (!isOk(next)) return next; // 일부만 받은 자료를 전체인 것처럼 보여주지 않는다
+    more += (next.text.match(/<item>[\s\S]*?<\/item>/g) || []).join('');
+  }
+  return { ok: true, text: first.text.replace('</items>', () => `${more}</items>`) };
 }
 
 async function handleAptTrade(req, res, url) {
@@ -78,13 +96,12 @@ async function handleAptTrade(req, res, url) {
 
   // 포털의 "Encoding" 키(이미 % 인코딩됨)와 "Decoding" 키 모두 허용
   const key = /%[0-9A-Fa-f]{2}/.test(SERVICE_KEY) ? SERVICE_KEY : encodeURIComponent(SERVICE_KEY);
-  const target = `${API_URL}?serviceKey=${key}&LAWD_CD=${lawd}&DEAL_YMD=${ymd}&pageNo=1&numOfRows=1000`;
+  const target = `${API_URL}?serviceKey=${key}&LAWD_CD=${lawd}&DEAL_YMD=${ymd}`;
 
   try {
-    const upstream = await fetchText(target);
+    const upstream = await fetchAllPages(target);
     const { text } = upstream;
-    // 키 오류 같은 실패 응답은 저장하지 않는다 (정상 응답의 resultCode는 000)
-    const ok = upstream.ok && /<resultCode>\s*0+\s*<\/resultCode>/.test(text);
+    const ok = isOk(upstream); // 키 오류 같은 실패 응답은 저장하지 않는다
     if (ok) {
       cache.delete(cacheKey);
       if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);

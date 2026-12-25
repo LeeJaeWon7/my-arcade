@@ -203,6 +203,11 @@ h3 { font-size: 0.95rem; margin: 18px 0 4px; }
 .checks { margin: 0; padding-left: 18px; font-size: 0.9rem; display: grid; gap: 6px; }
 #mv-apts-card { margin-top: 16px; }
 #mv-find { margin-top: 12px; }
+#mv-target-add { width: 100%; }
+#mv-targets { display: flex; flex-wrap: wrap; gap: 8px; }
+#mv-targets .chip { padding: 8px 12px; }
+[data-picker] .note { margin: 12px 0 6px; }
+#mv-detail details { display: grid; gap: 10px; }
 #move .calc-grid > * { min-width: 0; }
 
 details summary { cursor: pointer; margin-top: 16px; font-weight: 600; color: var(--primary); }

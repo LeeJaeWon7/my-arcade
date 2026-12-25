@@ -198,9 +198,15 @@
           </fieldset>
           <fieldset>
             <legend>3. 사고 싶은 집</legend>
-            <div class="pair">
-              <label>시·도 <select id="mv-to-sido"></select></label>
-              <label>시·군·구 <select id="mv-to-sigungu"></select></label>
+            <div data-picker>
+              <div class="pair">
+                <label>시·도 <select id="mv-to-sido"></select></label>
+                <label>시·군·구 <select id="mv-to-sigungu"></select></label>
+              </div>
+              <button type="button" id="mv-target-add" class="btn ghost">+ 이 지역 추가</button>
+              <p class="note">고른 지역 (최대 5곳, 누르면 빠져요)</p>
+              <div id="mv-targets"></div>
+              <p id="mv-target-note" class="hint" role="status"></p>
             </div>
             <label>전용면적
               <select id="mv-large"><option value="small">85㎡ 이하</option><option value="large">85㎡ 초과</option></select>
@@ -222,7 +228,7 @@
             <p class="apt-tip muted">3번에서 고른 지역의 실제 거래 중에서 찾아요.</p>
             <button type="button" id="mv-find" class="btn primary">아파트 찾기</button>
             <p id="mv-list-status" class="status muted" role="status"></p>
-            <div id="mv-list" class="apt-list"></div>
+            <div id="mv-list"></div>
           </div>
         </div>
       </div>

@@ -6,7 +6,9 @@ const Move = (() => {
   const row = (label, value, cls = '') => `<div class="row ${cls}"><span>${label}</span><span>${value}</span></div>`;
   const big = (label, value, sub) => `<div class="big"><div class="label">${label}</div><div class="value">${value}</div><div class="sub">${sub}</div></div>`;
   const MAX_HOMES = 4;
-  let best = null; // 고른 지역에서 살 수 있는 최대 금액 (만원)
+  const MAX_TARGETS = 5;
+  const targets = ['11680']; // 사고 싶은 지역 코드
+  const limits = new Map(); // 지역별로 살 수 있는 최대 금액 (만원)
   let listTicket = 0;
   let today = '';
 
@@ -102,8 +104,9 @@ const Move = (() => {
   };
 
   function calc() {
-    best = null;
+    limits.clear();
     resetList();
+    renderTargets();
     const n = boxes().length;
     $('mv-add').classList.toggle('hidden', n >= MAX_HOMES);
     boxes().forEach((box, i) => {
@@ -123,23 +126,16 @@ const Move = (() => {
       return;
     }
 
-    const lawd = $('mv-to-sigungu').value;
-    const zoneId = MoveRules.zoneOf(lawd), zone = MoveRules.ZONES[zoneId];
     const t = sold.length ? MoveRules.taxOf(homes) : { sales: [], tax: 0 };
     const sum = (k) => sold.reduce((a, h) => a + h[k], 0);
     const seed = val('mv-seed');
     const cash = sum('sell') - sum('owed') - sum('fee') - t.tax + seed;
-    const r = MoveRules.maxPrice(cash, zoneId, opt);
-    const { sido, name } = Data.regionName(lawd);
-
-    if (r) {
-      best = r.price;
-      const s = r.loan ? Calculators.loanSchedule(r.loan * 10000, opt.rate, Math.min(opt.years, zone.maxYears) * 12, 0, 'equal-payment') : [];
-      $('mv-summary').innerHTML =
-        big(`${sido} ${name}에서 살 수 있는 집`, `최대 ${won(r.price)}`, `${zone.name} · ${s.length ? `대출 ${won(r.loan)} · 매달 ${Fmt.manwon(s[0].payment / 10000)} 상환` : '대출 없이'}`);
-    } else {
-      $('mv-summary').innerHTML = big('살 수 있는 집', '없음', cash <= 0 ? '대출·보증금·세금을 정리하면 남는 돈이 없어요' : '남는 돈으로 부대비용을 내기 어려워요');
-    }
+    // 대출과 취득세 조건이 같은 지역끼리 묶어서 계산한다
+    const groups = [...Data.groupBy(targets, MoveRules.zoneOf)].map(([zoneId, codes]) => ({ zoneId, codes, r: MoveRules.maxPrice(cash, zoneId, opt) }));
+    $('mv-summary').innerHTML = groups.some((g) => g.r)
+      ? groups.map((g) => zoneSummary(g, opt)).join('')
+      : big('살 수 있는 집', '없음', cash <= 0 ? '대출·보증금·세금을 정리하면 남는 돈이 없어요' : '남는 돈으로 부대비용을 내기 어려워요');
+    for (const g of groups) if (g.r) for (const c of g.codes) limits.set(c, g.r.price);
 
     const many = sold.length > 1;
     $('mv-detail').innerHTML = `
@@ -151,19 +147,37 @@ const Move = (() => {
       ${row('중개보수 (상한)', `- ${won(sum('fee'))}`)}` : ''}
       ${row('추가 종자돈', `+ ${won(seed)}`)}
       ${row('쓸 수 있는 내 돈', won(cash), 'total')}
-      ${r ? `<h3>2. 새 집을 사면${kept ? ` (${kept + 1}주택이 됨)` : ''}</h3>
-      ${row('쓸 수 있는 내 돈', won(cash))}
+      ${groups.filter((g) => g.r).map((g, i, all) => buyDetail(g, cash, opt, all.length > 1, i)).join('')}
+      ${orderTip(homes, t)}
+      ${checks(homes, t, groups.map((g) => g.zoneId), opt)}
+      ${zoneTable(cash, opt, groups.map((g) => g.zoneId))}
+      ${yearTable(homes, t)}`;
+    $('mv-find').disabled = !limits.size;
+  }
+
+  const placeNames = (codes) => {
+    const bySido = Data.groupBy(codes.map((c) => Data.regionName(c)), (r) => r.sido);
+    return [...bySido].map(([sido, list]) => `${sido} ${list.map((r) => r.name).join('·')}`).join(', ');
+  };
+
+  function zoneSummary({ zoneId, codes, r }, opt) {
+    const zone = MoveRules.ZONES[zoneId];
+    const s = r?.loan ? Calculators.loanSchedule(r.loan * 10000, opt.rate, Math.min(opt.years, zone.maxYears) * 12, 0, 'equal-payment') : [];
+    return big(`${placeNames(codes)}에서 살 수 있는 집`, r ? `최대 ${won(r.price)}` : '없음',
+      `${zone.name}${r ? ` · ${s.length ? `대출 ${won(r.loan)} · 매달 ${Fmt.manwon(s[0].payment / 10000)} 상환` : '대출 없이'}` : ''}`);
+  }
+
+  function buyDetail({ zoneId, r }, cash, opt, many, i) {
+    const { kept } = opt;
+    const title = `2. 새 집을 사면${many ? ` · ${MoveRules.ZONES[zoneId].name}` : ''}${kept ? ` (${kept + 1}주택이 됨)` : ''}`;
+    const rows = `${row('쓸 수 있는 내 돈', won(cash))}
       ${row('대출', r.loan ? `+ ${won(r.loan)}` : '0원')}
       ${row(`취득세 등 (${Fmt.num(MoveRules.buyTaxRate(r.price, zoneId, opt.large, kept), 2)}%)`, `- ${won(r.tax)}`)}
       ${row('중개보수 (상한)', `- ${won(r.fee)}`)}
       ${row('이사·등기 비용', `- ${won(opt.moving)}`)}
       ${row('살 수 있는 최대 가격', won(r.price), 'total')}
-      <p class="disclaimer">대출 한도: ${LIMITED_BY[r.limit.by](zoneId, kept)}</p>` : ''}
-      ${orderTip(homes, t)}
-      ${checks(homes, t, zoneId, opt)}
-      ${zoneTable(cash, opt, zoneId)}
-      ${yearTable(homes, t)}`;
-    $('mv-find').disabled = !best;
+      <p class="disclaimer">대출 한도: ${LIMITED_BY[r.limit.by](zoneId, kept)}</p>`;
+    return i ? `<details><summary>${title}</summary>${rows}</details>` : `<h3>${title}</h3>${rows}`;
   }
 
   // 이 집에 세금이 어떻게 매겨지는지 한 줄로
@@ -188,7 +202,7 @@ const Move = (() => {
   }
 
   // 놓치기 쉬운 점
-  function checks(homes, t, zoneId, opt) {
+  function checks(homes, t, zoneIds, opt) {
     const list = [];
     const many = homes.length > 1;
     for (const { home: h, one, exempt, held, temporary } of t.sales) {
@@ -207,11 +221,11 @@ const Move = (() => {
     if (many && t.sales.length) list.push('같은 해에 여러 채를 팔면 이익을 합쳐 세율이 높아질 수 있어요. 해를 나눠 파는 경우도 비교해 보세요.');
     if (opt.kept) {
       list.push(`집을 계속 가지고 있으면 새 집은 <b>${opt.kept + 1}주택</b>이라 취득세와 대출 조건이 불리해져요. "팔기"로 바꿔서 비교해 보세요.`);
-      if (zoneId === 'local') list.push('집이 있는 상태에서 지방 집을 살 때의 대출은 집값의 60%까지로 계산했어요. 은행마다 다를 수 있습니다.');
+      if (zoneIds.includes('local')) list.push('집이 있는 상태에서 지방 집을 살 때의 대출은 집값의 60%까지로 계산했어요. 은행마다 다를 수 있습니다.');
     }
     if (!opt.income) list.push('연소득이 0원이면 대출을 받을 수 없는 것으로 계산해요.');
-    if (zoneId === 'regulated')
-      list.push(`사려는 곳은 <b>토지거래허가구역</b>이에요. 허가를 받아야 살 수 있고, 허가 후 4개월 안에 들어가 2년 동안 직접 살아야 합니다.${opt.kept ? ' 집을 계속 가지고 있으면 허가받기 어려울 수 있으니 구청에 먼저 물어보세요.' : ''}`);
+    if (zoneIds.includes('regulated'))
+      list.push(`${zoneIds.length > 1 ? '고른 지역 중 규제지역은' : '사려는 곳은'} <b>토지거래허가구역</b>이에요. 허가를 받아야 살 수 있고, 허가 후 4개월 안에 들어가 2년 동안 직접 살아야 합니다.${opt.kept ? ' 집을 계속 가지고 있으면 허가받기 어려울 수 있으니 구청에 먼저 물어보세요.' : ''}`);
     if (!opt.kept) list.push('새 집을 <b>먼저 사는 경우</b>에는 보통 6개월 안에 기존 집을 판다는 조건으로 대출을 받습니다. 한 채만 있다가 갈아탄다면 기존 집을 2~3년 안에(두 집이 모두 조정대상지역이면 2년) 팔아야 양도세 비과세를 받을 수 있어요.');
     return `<h3>확인하세요</h3><ul class="checks">${list.map((x) => `<li>${x}</li>`).join('')}</ul>`;
   }
@@ -219,7 +233,7 @@ const Move = (() => {
   function zoneTable(cash, opt, current) {
     const rows = Object.entries(MoveRules.ZONES).map(([id, z]) => {
       const r = MoveRules.maxPrice(cash, id, opt);
-      return `<tr class="${id === current ? 'on' : ''}"><td>${z.name}</td><td class="num price">${r ? won(r.price) : '-'}</td><td class="num">${r ? (r.loan ? won(r.loan) : '없음') : '-'}</td></tr>`;
+      return `<tr class="${current.includes(id) ? 'on' : ''}"><td>${z.name}</td><td class="num price">${r ? won(r.price) : '-'}</td><td class="num">${r ? (r.loan ? won(r.loan) : '없음') : '-'}</td></tr>`;
     });
     return `<h3>어디서 사느냐에 따라</h3><div class="table-wrap"><table class="data-table">
       <thead><tr><th>지역</th><th class="num">최대 가격</th><th class="num">대출</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
@@ -249,6 +263,32 @@ const Move = (() => {
       fill();
       sigungu.dispatchEvent(new Event('change'));
     }); // 이어서 폼의 input 처리에서 다시 계산한다
+  }
+
+  function renderTargets() {
+    $('mv-targets').innerHTML = targets
+      .map((c) => {
+        const { sido, name } = Data.regionName(c);
+        return `<button type="button" class="chip" data-remove="${c}" aria-label="${sido} ${name} 빼기">${sido.slice(0, 2)} ${name} <span aria-hidden="true">✕</span></button>`;
+      })
+      .join('');
+  }
+
+  function addTarget() {
+    const code = $('mv-to-sigungu').value;
+    const { name } = Data.regionName(code);
+    if (targets.includes(code)) return ($('mv-target-note').textContent = `${name}는 이미 골랐어요.`);
+    if (targets.length >= MAX_TARGETS) return ($('mv-target-note').textContent = `최대 ${MAX_TARGETS}곳까지 고를 수 있어요. 다른 지역을 빼고 추가해 주세요.`);
+    targets.push(code);
+    $('mv-target-note').textContent = '';
+    calc();
+  }
+
+  function removeTarget(code) {
+    if (targets.length === 1) return ($('mv-target-note').textContent = '한 곳은 남아 있어야 해요. 다른 지역을 먼저 추가해 주세요.');
+    targets.splice(targets.indexOf(code), 1);
+    $('mv-target-note').textContent = '';
+    calc();
   }
 
   /* ── 내 아파트 시세 찾기 ── */
@@ -311,27 +351,40 @@ const Move = (() => {
     $('mv-find').disabled = true;
   }
 
+  // 지역을 하나씩 불러오는 대로 이어서 보여준다
   async function findApts() {
     const my = ++listTicket;
-    const lawd = $('mv-to-sigungu').value, limit = best, large = $('mv-large').value === 'large';
+    const large = $('mv-large').value === 'large';
+    const codes = targets.filter((c) => limits.has(c));
+    const show = codes.length > 1 ? 10 : 30; // 지역이 여러 곳이면 한 곳이 목록을 다 차지하지 않게
+    let total = 0, sample = false;
     $('mv-list').innerHTML = '';
-    $('mv-list-status').textContent = '최근 1년 거래에서 찾는 중…';
-    try {
-      const d = await Data.load(lawd, Data.lastMonth());
-      if (my !== listTicket) return;
-      const all = [...Data.groupBy(d.rows.filter((r) => r.area > 85 === large), (r) => `${r.umdNm}|${r.aptNm}|${r.type}`).values()].map((rows) => ({ last: Data.mainLast(rows), n: rows.length }));
-      const found = all.filter((x) => x.last.price <= limit).sort((a, b) => b.last.price - a.last.price);
-      $('mv-list-status').textContent = found.length
-        ? `${d.sample ? '가상 데이터 · ' : ''}최근 거래가가 ${won(limit)} 이하인 평형 ${Fmt.num(found.length)}개${found.length > 30 ? ' 중 비싼 순 30개' : ''}`
-        : '이 금액으로 거래된 아파트가 최근 1년 동안 없어요. 다른 지역을 골라 보세요.';
-      $('mv-list').innerHTML = found.slice(0, 30).map(({ last, n }) => `<a class="apt-card" href="${Data.detailHash(d, last)}">
+    for (const [i, lawd] of codes.entries()) {
+      const { sido, name } = Data.regionName(lawd), limit = limits.get(lawd);
+      $('mv-list-status').textContent = `${name}의 최근 1년 거래에서 찾는 중…${codes.length > 1 ? ` (${i + 1}/${codes.length})` : ''}`;
+      let note, cards = '';
+      try {
+        const d = await Data.load(lawd, Data.lastMonth());
+        if (my !== listTicket) return;
+        sample = sample || d.sample;
+        const found = [...Data.groupBy(d.rows.filter((r) => r.area > 85 === large), (r) => `${r.umdNm}|${r.aptNm}|${r.type}`).values()]
+          .map((rows) => ({ last: Data.mainLast(rows), n: rows.length }))
+          .filter((x) => x.last.price <= limit)
+          .sort((a, b) => b.last.price - a.last.price);
+        total += found.length;
+        note = found.length ? `${won(limit)} 이하 평형 ${Fmt.num(found.length)}개${found.length > show ? ` 중 비싼 순 ${show}개` : ''}` : '이 금액으로 거래된 아파트가 최근 1년 동안 없어요.';
+        cards = found.slice(0, show).map(({ last, n }) => `<a class="apt-card" href="${Data.detailHash(d, last)}">
           <span class="apt-name">${Fmt.esc(last.aptNm)}</span>
           <span class="muted">${Fmt.esc(last.umdNm)} · ${Fmt.esc(last.buildYear)}년 · 1년간 ${n}건</span>
           <span class="apt-price">${won(last.price)}</span>
           <span class="muted">${Data.lastLabel(last)}</span></a>`).join('');
-    } catch {
-      if (my === listTicket) $('mv-list-status').textContent = '불러오지 못했습니다. 잠시 후 다시 눌러 주세요.';
+      } catch {
+        if (my !== listTicket) return;
+        note = '불러오지 못했습니다. 잠시 후 다시 눌러 주세요.';
+      }
+      $('mv-list').insertAdjacentHTML('beforeend', `<section><h3>${sido} ${name} <span class="muted">${note}</span></h3><div class="apt-list">${cards}</div></section>`);
     }
+    $('mv-list-status').textContent = `${sample ? '가상 데이터 · ' : ''}${codes.length}개 지역에서 살 수 있는 평형을 모두 ${Fmt.num(total)}개 찾았어요.`;
   }
 
   function init() {
@@ -339,13 +392,22 @@ const Move = (() => {
     today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     $('mv-checked').textContent = MoveRules.CHECKED;
     linkRegions($('mv-to-sido'), $('mv-to-sigungu'), '11680');
+    $('mv-target-add').addEventListener('click', addTarget);
+    // 고르기만 하고 추가를 잊지 않도록 버튼에 지역 이름을 보여준다
+    const label = () => ($('mv-target-add').textContent = `+ ${Data.regionName($('mv-to-sigungu').value).name} 추가하기`);
+    document.querySelector('[data-picker]').addEventListener('input', label);
+    label();
+    $('mv-targets').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-remove]');
+      if (b) removeTarget(b.dataset.remove);
+    });
     addHome({ lawd: '11680', sell: 110000, buy: 60000, buyDate: '2019-06-01', liveY: 5, loan: 20000, costs: 1000 });
     $('mv-add').addEventListener('click', () => {
       addHome({ lawd: '11680', sell: '', buy: '', buyDate: '', liveY: 0, loan: 0, costs: 0 });
       calc();
     });
-    // 시세 찾기 칸은 계산에 직접 쓰지 않으므로 뺀다
-    $('mv-form').addEventListener('input', (e) => !e.target.closest('[data-finder]') && calc());
+    // 시세 찾기와 지역 고르기 칸은 계산에 직접 쓰지 않으므로 뺀다
+    $('mv-form').addEventListener('input', (e) => !e.target.closest('[data-finder], [data-picker]') && calc());
     $('mv-form').addEventListener('submit', (e) => e.preventDefault());
     $('mv-find').addEventListener('click', findApts);
     calc();

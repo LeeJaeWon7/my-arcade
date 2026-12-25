@@ -195,6 +195,8 @@ details summary { cursor: pointer; margin-top: 16px; font-weight: 600; color: va
   .status:empty { display: none; }
   .toggle.kinds { width: 100%; }
   .toggle.kinds button { flex: 1; padding: 10px 0; }
+  /* 단지 이름이 길어도 전세가율이 화면 안에 보이게 줄을 바꾼다 */
+  #ratio-tbody td:first-child { white-space: normal; min-width: 150px; max-width: 190px; overflow-wrap: anywhere; }
   /* 관심 단지는 옆으로 넘겨 보게 해서 지역 가격이 밀려나지 않게 한다 */
   #fav-box { padding: 12px 14px; }
   #fav-box .disclaimer { margin-top: 8px; font-size: 0.75rem; }

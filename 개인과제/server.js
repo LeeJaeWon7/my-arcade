@@ -38,6 +38,31 @@ function sendJson(res, status, obj) {
   res.end(JSON.stringify(obj));
 }
 
+// 같은 지역·월을 다시 물어보면 1시간 동안은 저장해 둔 응답을 사용 (공공 API 하루 호출 한도 절약)
+const CACHE_MS = 60 * 60 * 1000;
+const CACHE_MAX = 500;
+const cache = new Map();
+
+function sendXml(res, status, text, cacheable) {
+  res.writeHead(status, {
+    'Content-Type': 'application/xml; charset=utf-8',
+    'Cache-Control': cacheable ? 'public, max-age=600' : 'no-store',
+  });
+  res.end(text);
+}
+
+// 공공 API는 가끔 응답이 없어서, 연결에 실패하면 한 번 더 시도한다
+async function fetchText(target) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const upstream = await fetch(target, { signal: AbortSignal.timeout(8000) });
+      return { ok: upstream.ok, text: await upstream.text() };
+    } catch (err) {
+      if (attempt === 2) throw err;
+    }
+  }
+}
+
 async function handleAptTrade(req, res, url) {
   const lawd = url.searchParams.get('lawd') || '';
   const ymd = url.searchParams.get('ymd') || '';
@@ -47,18 +72,25 @@ async function handleAptTrade(req, res, url) {
   if (!SERVICE_KEY) {
     return sendJson(res, 503, { error: 'NO_KEY', message: '서버에 공공데이터포털 서비스 키가 설정되지 않았습니다. .env 파일을 확인하세요.' });
   }
+  const cacheKey = `${lawd}-${ymd}`;
+  const hit = cache.get(cacheKey);
+  if (hit && Date.now() - hit.at < CACHE_MS) return sendXml(res, 200, hit.text, true);
+
   // 포털의 "Encoding" 키(이미 % 인코딩됨)와 "Decoding" 키 모두 허용
   const key = /%[0-9A-Fa-f]{2}/.test(SERVICE_KEY) ? SERVICE_KEY : encodeURIComponent(SERVICE_KEY);
   const target = `${API_URL}?serviceKey=${key}&LAWD_CD=${lawd}&DEAL_YMD=${ymd}&pageNo=1&numOfRows=1000`;
 
   try {
-    const upstream = await fetch(target, { signal: AbortSignal.timeout(15000) });
-    const text = await upstream.text();
-    res.writeHead(upstream.ok ? 200 : 502, {
-      'Content-Type': 'application/xml; charset=utf-8',
-      'Cache-Control': 'public, max-age=600',
-    });
-    res.end(text);
+    const upstream = await fetchText(target);
+    const { text } = upstream;
+    // 키 오류 같은 실패 응답은 저장하지 않는다 (정상 응답의 resultCode는 000)
+    const ok = upstream.ok && /<resultCode>\s*0+\s*<\/resultCode>/.test(text);
+    if (ok) {
+      cache.delete(cacheKey);
+      if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
+      cache.set(cacheKey, { at: Date.now(), text });
+    }
+    sendXml(res, upstream.ok ? 200 : 502, text, ok);
   } catch (err) {
     sendJson(res, 502, { error: 'UPSTREAM', message: `공공데이터 API 호출 실패: ${err.message}` });
   }

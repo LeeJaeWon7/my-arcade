@@ -1,0 +1,211 @@
+// 실거래 데이터: 불러오기 · 해석 · 가상 데이터 · 통계
+const Data = (() => {
+  const PYEONG = 3.305785; // 1평 = 3.3058㎡
+  const MONTHS = 12;
+
+  // 신규(영문) / 구버전(한글) 응답 태그 모두 지원
+  const FIELDS = {
+    aptNm: ['aptNm', '아파트'],
+    dealAmount: ['dealAmount', '거래금액'],
+    excluUseAr: ['excluUseAr', '전용면적'],
+    floor: ['floor', '층'],
+    dealYear: ['dealYear', '년'],
+    dealMonth: ['dealMonth', '월'],
+    dealDay: ['dealDay', '일'],
+    umdNm: ['umdNm', '법정동'],
+    buildYear: ['buildYear', '건축년도'],
+    dealingGbn: ['dealingGbn', '거래유형'],
+    cdealType: ['cdealType', '해제여부'],
+  };
+
+  function pick(item, key) {
+    for (const tag of FIELDS[key]) {
+      const el = item.getElementsByTagName(tag)[0];
+      if (el) return el.textContent.trim();
+    }
+    return '';
+  }
+
+  function toRow(get) {
+    const price = Number(String(get('dealAmount')).replace(/[^\d]/g, ''));
+    const area = Number(get('excluUseAr'));
+    const y = String(get('dealYear')), m = String(get('dealMonth')).padStart(2, '0'), d = String(get('dealDay')).padStart(2, '0');
+    return {
+      aptNm: get('aptNm'),
+      price, // 만원
+      area,
+      type: Math.floor(area), // 84.97㎡ → "84㎡" 평형으로 묶기
+      floor: get('floor'),
+      date: `${y}-${m}-${d}`,
+      ym: y + m,
+      umdNm: get('umdNm'),
+      buildYear: get('buildYear'),
+      dealingGbn: get('dealingGbn') || '-',
+      canceled: String(get('cdealType')).trim() === 'O',
+      ppa: area ? price / (area / PYEONG) : 0, // 평당가(만원)
+    };
+  }
+
+  function parseXml(text) {
+    const doc = new DOMParser().parseFromString(text, 'application/xml');
+    if (doc.getElementsByTagName('parsererror').length) throw new Error('API 응답을 해석할 수 없습니다.');
+
+    // 인증키 오류 등 (OpenAPI_ServiceResponse 형식)
+    const authMsg = doc.getElementsByTagName('returnAuthMsg')[0];
+    if (authMsg) throw new Error(`API 오류: ${authMsg.textContent} (서비스 키 또는 활용신청 상태를 확인하세요)`);
+
+    const code = doc.getElementsByTagName('resultCode')[0]?.textContent.trim();
+    const msg = doc.getElementsByTagName('resultMsg')[0]?.textContent.trim();
+    if (code && !/^0+$/.test(code)) throw new Error(`API 오류 [${code}] ${msg || ''}`);
+
+    return [...doc.getElementsByTagName('item')].map((item) => toRow((k) => pick(item, k)));
+  }
+
+  // ymd(YYYYMM)를 마지막 달로 하는 12개월 목록 (오래된 달부터)
+  function monthsUntil(ymd) {
+    const y = Number(ymd.slice(0, 4)), m = Number(ymd.slice(4, 6));
+    return Array.from({ length: MONTHS }, (_, i) => {
+      const d = new Date(y, m - MONTHS + i, 1);
+      return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}`;
+    });
+  }
+
+  // ── 인증키가 없을 때 쓰는 가상 데이터 (실제 단지·가격이 아님) ──
+  const SAMPLE_APTS = [
+    ['가상 한빛마을', '중앙동', 1998, 5200, [59.9, 84.97]],
+    ['가상 푸른숲', '신록동', 2004, 4600, [59.9, 84.97, 114.5]],
+    ['가상 센트럴', '하늘동', 2019, 7800, [59.9, 84.97, 134.8]],
+    ['가상 리버뷰', '푸른동', 2015, 7100, [84.97, 114.5]],
+    ['가상 해오름', '중앙동', 2008, 5000, [59.9, 84.97]],
+    ['가상 스카이', '하늘동', 2021, 8400, [84.97, 101.2]],
+    ['가상 은하수', '신록동', 1995, 4100, [49.8, 59.9]],
+    ['가상 그린힐', '푸른동', 2011, 5600, [84.97, 101.2]],
+  ];
+
+  function sampleMonth(lawd, ym) {
+    let seed = (Number(lawd) * 31 + Number(ym) * 17) % 2147483646 + 1;
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    rand();
+    const t = Number(ym.slice(0, 4)) * 12 + Number(ym.slice(4, 6));
+    const market = 1 + 0.05 * Math.sin(t / 2.7) + 0.004 * (t % 24);
+    return Array.from({ length: 28 + Math.floor(rand() * 26) }, () => {
+      const [aptNm, umdNm, buildYear, base, areas] = SAMPLE_APTS[Math.floor(rand() * SAMPLE_APTS.length)];
+      const area = areas[Math.floor(rand() * areas.length)];
+      const floor = 1 + Math.floor(rand() * 25);
+      const ppa = base * market * (0.95 + floor * 0.003 + rand() * 0.05);
+      const row = {
+        aptNm, umdNm, buildYear, floor,
+        dealAmount: Math.round((ppa * area) / PYEONG / 100) * 100,
+        excluUseAr: area,
+        dealYear: ym.slice(0, 4), dealMonth: ym.slice(4, 6), dealDay: 1 + Math.floor(rand() * 28),
+        dealingGbn: rand() > 0.15 ? '중개거래' : '직거래',
+        cdealType: '',
+      };
+      return toRow((k) => row[k]);
+    });
+  }
+
+  async function fetchMonth(lawd, ym) {
+    const res = await fetch(`/api/apt-trade?lawd=${lawd}&ymd=${ym}`);
+    const type = res.headers.get('content-type') || '';
+    if (type.includes('json')) {
+      const err = await res.json();
+      const e = new Error(err.message);
+      e.code = err.error;
+      throw e;
+    }
+    return parseXml(await res.text());
+  }
+
+  async function fetchYear(lawd, ymd) {
+    const months = monthsUntil(ymd);
+    let first;
+    try {
+      first = await fetchMonth(lawd, ymd); // 키·연결 문제는 첫 요청 한 번으로 확인
+    } catch (err) {
+      if (err.code !== 'NO_KEY') throw err;
+      return { lawd, ymd, months, sample: true, failed: [], canceled: [], rows: months.flatMap((m) => sampleMonth(lawd, m)) };
+    }
+    const all = [...first];
+    const failed = [];
+    const queue = months.slice(0, -1).reverse();
+    // 공공 API에 부담을 주지 않도록 동시에 4개씩만 요청
+    await Promise.all(
+      Array.from({ length: 4 }, async () => {
+        while (queue.length) {
+          const m = queue.shift();
+          try {
+            all.push(...(await fetchMonth(lawd, m)));
+          } catch {
+            failed.push(m);
+          }
+        }
+      })
+    );
+    return {
+      lawd, ymd, months, sample: false, failed: failed.sort(),
+      rows: all.filter((r) => !r.canceled && r.price > 0),
+      canceled: all.filter((r) => r.canceled),
+    };
+  }
+
+  // 같은 지역·월은 한 번만 불러오기 (첫 화면과 상세 화면이 함께 사용)
+  const cache = new Map();
+  function load(lawd, ymd) {
+    const key = `${lawd}-${ymd}`;
+    if (!cache.has(key)) {
+      const p = fetchYear(lawd, ymd);
+      cache.set(key, p);
+      p.then((d) => d.failed.length && cache.delete(key), () => cache.delete(key));
+    }
+    return cache.get(key);
+  }
+
+  function median(nums) {
+    if (!nums.length) return null;
+    const s = [...nums].sort((a, b) => a - b);
+    const h = s.length >> 1;
+    return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2;
+  }
+
+  function groupBy(rows, keyFn) {
+    const map = new Map();
+    for (const r of rows) {
+      const k = keyFn(r);
+      if (!map.has(k)) map.set(k, []);
+      map.get(k).push(r);
+    }
+    return map;
+  }
+
+  // 월별 중위값과 거래 건수. 거래가 없는 달은 value가 null
+  function monthly(rows, months, field) {
+    const by = groupBy(rows, (r) => r.ym);
+    return months.map((ym) => {
+      const list = by.get(ym) || [];
+      return { ym, value: median(list.map((r) => r[field])), count: list.length };
+    });
+  }
+
+  function regionName(lawd) {
+    for (const [sido, map] of Object.entries(REGIONS))
+      for (const [name, code] of Object.entries(map)) if (code === lawd) return { sido, name };
+    return null;
+  }
+
+  const detailHash = (d, r) => `#apt/${d.lawd}/${d.ymd}/${encodeURIComponent(r.umdNm)}/${encodeURIComponent(r.aptNm)}`;
+
+  // 화면 위쪽 안내문 (가상 데이터 / 일부 달 누락)
+  function noticeHtml(d) {
+    if (d.sample)
+      return `<p>⚠️ <strong>지금 보이는 단지와 가격은 모두 가상 데이터입니다.</strong> 실제 거래가 아니에요.</p>
+        <details><summary>실제 데이터 연결 방법</summary>
+        <p><a href="https://www.data.go.kr" target="_blank" rel="noopener">data.go.kr</a>에서 "국토교통부_아파트 매매 실거래가 자료" 활용신청 →
+        <code>.env</code> 파일에 <code>DATA_GO_KR_KEY=발급받은키</code> 입력 → 서버 재시작</p></details>`;
+    if (d.failed.length)
+      return `<p>${d.failed.map(Fmt.ym).join(', ')} 자료를 불러오지 못해 그래프와 집계에서 빠졌습니다. 잠시 후 다시 조회해 주세요.</p>`;
+    return '';
+  }
+
+  return { PYEONG, load, median, groupBy, monthly, regionName, detailHash, noticeHtml };
+})();

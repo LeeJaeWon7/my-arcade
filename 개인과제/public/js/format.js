@@ -26,6 +26,29 @@ const Fmt = {
   wonKorean(v) {
     return Fmt.manwon(v / 10000);
   },
+
+  // "202611" → "2026년 11월"
+  ym(v) {
+    return `${v.slice(0, 4)}년 ${Number(v.slice(4))}월`;
+  },
+
+  // 그래프 축: 만원 단위 → "12.5억" / "8,000만"
+  axis(v) {
+    if (Math.abs(v) >= 10000) return `${Number(v / 10000).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}억`;
+    return v ? `${Fmt.num(v)}만` : '0';
+  },
+
+  // 변동률: 오르면 빨강 ▲, 내리면 파랑 ▼
+  delta(now, before, label) {
+    const pct = ((now - before) / before) * 100;
+    if (Math.abs(pct) < 0.05) return `<span>${label} 변동 없음</span>`;
+    const up = pct > 0;
+    return `<span class="${up ? 'up' : 'down'}">${label} ${up ? '▲' : '▼'} ${Fmt.num(Math.abs(pct), 1)}% ${up ? '상승' : '하락'}</span>`;
+  },
+
+  esc(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  },
 };
 
 // 만원 입력칸 아래에 한글 금액 힌트 표시

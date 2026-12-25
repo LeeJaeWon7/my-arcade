@@ -187,6 +187,20 @@ const Data = (() => {
     });
   }
 
+  // 평형이 섞이지 않도록 가장 많이 거래된 평형의 최근 거래를 고른다
+  function mainLast(rows) {
+    const main = [...groupBy(rows, (r) => r.type).values()].sort((a, b) => b.length - a.length)[0];
+    return main.reduce((a, b) => (b.date > a.date ? b : a));
+  }
+  const lastLabel = (r) => `전용 ${r.type}㎡ 최근 거래 (${r.date.slice(2).replace(/-/g, '.')})`;
+
+  // 기본 조회월: 지난달 (실거래 신고기한 30일 고려)
+  function lastMonth() {
+    const now = new Date();
+    const d = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }
+
   function regionName(lawd) {
     for (const [sido, map] of Object.entries(REGIONS))
       for (const [name, code] of Object.entries(map)) if (code === lawd) return { sido, name };
@@ -207,5 +221,5 @@ const Data = (() => {
     return '';
   }
 
-  return { PYEONG, load, median, groupBy, monthly, regionName, detailHash, noticeHtml };
+  return { PYEONG, load, median, groupBy, monthly, mainLast, lastLabel, lastMonth, regionName, detailHash, noticeHtml };
 })();

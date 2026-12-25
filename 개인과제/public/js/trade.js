@@ -69,15 +69,13 @@ const Trade = (() => {
       ? groups
           .slice(0, keyword ? 24 : 6)
           .map((list) => {
-            // 평형이 섞이지 않도록 가장 많이 거래된 평형의 최근 가격을 보여준다
-            const main = [...Data.groupBy(list, (r) => r.type).values()].sort((a, b) => b.length - a.length)[0];
-            const last = main.reduce((a, b) => (b.date > a.date ? b : a));
-            return `<a class="apt-card" href="${Data.detailHash(data, last)}">
+            const last = Data.mainLast(list);
+            return `<div class="apt-item"><a class="apt-card" href="${Data.detailHash(data, last)}">
               <span class="apt-name">${Fmt.esc(last.aptNm)}</span>
               <span class="muted">${Fmt.esc(last.umdNm)} · ${Fmt.esc(last.buildYear)}년 · ${Fmt.num(list.length)}건</span>
               <span class="apt-price">${Fmt.manwon(last.price)}</span>
-              <span class="muted">전용 ${last.type}㎡ 최근 거래 (${last.date.slice(2).replace(/-/g, '.')})</span>
-            </a>`;
+              <span class="muted">${Data.lastLabel(last)}</span>
+            </a>${Fav.button({ lawd: data.lawd, umdNm: last.umdNm, aptNm: last.aptNm }, data.ymd)}</div>`;
           })
           .join('')
       : '<p class="muted">조건에 맞는 단지가 없습니다.</p>';
@@ -145,6 +143,7 @@ const Trade = (() => {
       showNotice(Data.noticeHtml(d));
       $('trade-body').classList.remove('hidden');
       render();
+      Fav.observe(d);
     } catch (err) {
       if (mine !== ticket) return;
       data = null;
@@ -166,11 +165,10 @@ const Trade = (() => {
     fillSigungu();
     $('sigungu').value = lawd;
 
-    // 기본 조회월: 지난달 (실거래 신고기한 30일 고려)
     const month = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    const now = new Date();
-    $('ymd').max = month(now);
-    $('ymd').value = start ? `${start.ymd.slice(0, 4)}-${start.ymd.slice(4)}` : month(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+    $('ymd').max = month(new Date());
+    const ymd = start?.ymd || Data.lastMonth();
+    $('ymd').value = `${ymd.slice(0, 4)}-${ymd.slice(4)}`;
 
     $('trade-form').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -191,7 +189,7 @@ const Trade = (() => {
         render();
       })
     );
-    search();
+    search().then(Fav.refresh); // 첫 화면을 먼저 보여준 뒤 관심 단지 가격 확인
   }
 
   return { init };

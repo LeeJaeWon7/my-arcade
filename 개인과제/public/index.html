@@ -54,6 +54,13 @@
 
       <div id="trade-notice" class="notice hidden"></div>
 
+      <p id="fav-status" class="status muted" role="status"></p>
+      <div id="fav-box" class="card hidden">
+        <h2>★ 관심 단지 <small id="fav-count" class="muted"></small></h2>
+        <div id="fav-list" class="apt-list"></div>
+        <p class="disclaimer">이 휴대폰(PC)의 브라우저에만 저장됩니다. 인터넷 기록을 지우면 목록도 사라져요.</p>
+      </div>
+
       <div id="trade-body" class="hidden">
         <div class="hero">
           <p><span id="hero-region"></span> <span id="hero-sample" class="hero-tag hidden">가상 데이터</span></p>
@@ -87,6 +94,7 @@
 
         <div class="card">
           <h2 id="apt-title"></h2>
+          <p class="apt-tip muted">☆를 누르면 관심 단지로 저장돼요.</p>
           <div id="apt-list" class="apt-list"></div>
         </div>
 
@@ -243,6 +251,7 @@
   <script src="js/format.js"></script>
   <script src="js/regions.js"></script>
   <script src="js/data.js"></script>
+  <script src="js/favorites.js"></script>
   <script src="js/chart.js"></script>
   <script src="js/trade.js"></script>
   <script src="js/detail.js"></script>

@@ -20,7 +20,9 @@ const Detail = (() => {
     window.scrollTo(0, 0);
     try {
       const d = await Data.load(target.lawd, target.ymd);
-      if (mine === ticket) render(box, d, target);
+      if (mine !== ticket) return;
+      render(box, d, target);
+      Fav.observe(d);
     } catch (err) {
       if (mine === ticket) box.innerHTML = `<div class="notice"><p>${Fmt.esc(err.message)}</p></div>`;
     }
@@ -38,6 +40,7 @@ const Detail = (() => {
       <div class="panel-head">
         <h1>${Fmt.esc(aptNm)}</h1>
         <p class="muted">${region.sido} ${region.name} ${Fmt.esc(umdNm)}${rows.length ? ` · ${Fmt.esc(rows[0].buildYear)}년 준공 · 1년간 ${Fmt.num(rows.length)}건 거래` : ''}</p>
+        ${Fav.button({ lawd: d.lawd, umdNm, aptNm }, d.ymd, true)}
       </div>
       ${rows.length ? `
       <div class="card">

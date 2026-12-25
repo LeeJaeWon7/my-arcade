@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Orbit&family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site-nav.css">
 <link rel="stylesheet" href="style.css">
-<meta name="claude:search" content="비개발자가 AI와 대화하며 만든 작품을 모아 둔 개인 포트폴리오 페이지. 2D 슈팅 게임, 3D 아파트 구경, 1인칭 바닷가 RPG 세 작품을 카드로 보여 주고 바로 실행해 볼 수 있다. 아래에는 방문자가 닉네임과 소감을 남기는 방명록이 있다. 밤하늘 같은 남색 바탕에 시안·노랑·분홍 네온 포인트를 쓴 어두운 홈페이지.">
+<meta name="claude:search" content="비개발자가 AI와 대화하며 만든 작품을 모아 둔 개인 포트폴리오 페이지. 2D 슈팅 게임, 3D 아파트 구경, 1인칭 바닷가 RPG, 아파트 실거래가 사이트 네 작품을 카드로 보여 주고 바로 실행해 볼 수 있다. 아래에는 방문자가 닉네임과 소감을 남기는 방명록이 있다. 밤하늘 같은 남색 바탕에 시안·노랑·분홍 네온 포인트를 쓴 어두운 홈페이지.">
 </head>
 <body>
 
@@ -35,11 +35,11 @@
         <span class="eyebrow">비개발자 · AI와 함께 만드는 중</span>
       </div>
       <h1>코드는 몰라도,<br><em>대화로 만든</em> 작품들이에요</h1>
-      <p>반복 업무를 AI로 덜어내는 법을 배우는 직장인입니다. Claude Code와 대화하면서 2D 게임과 3D 공간을 하나씩 만들어 보고 있어요. 천천히, 꾸준히 배우는 중!</p>
+      <p>반복 업무를 AI로 덜어내는 법을 배우는 직장인입니다. Claude Code와 대화하면서 2D 게임과 3D 공간, 웹 서비스를 하나씩 만들어 보고 있어요. 천천히, 꾸준히 배우는 중!</p>
     </div>
     <div class="stats">
-      <div class="stat"><span>완성한 작품</span><b class="c-yellow">3</b></div>
-      <div class="stat"><span>만든 장르</span><b class="c-cyan">2D·3D</b></div>
+      <div class="stat"><span>완성한 작품</span><b class="c-yellow">4</b></div>
+      <div class="stat"><span>만든 장르</span><b class="c-cyan">3가지</b></div>
       <div class="stat"><span>방명록 글</span><b class="c-pink" id="guestTotal">0</b></div>
     </div>
   </header>
@@ -90,6 +90,20 @@
           <div class="tags"><span>Three.js</span><span>1인칭</span><span>NPC · 몬스터 13마리</span></div>
           <p class="controls"><b>조작</b> WASD 이동 · Shift 달리기 · 클릭/F 사격 · R 장전 · E 대화</p>
           <a class="open" href="3d실습/world.html" target="_blank">▶ 모험 떠나기</a>
+        </div>
+      </article>
+
+      <article class="card" style="--genre: 134, 239, 172">
+        <div class="thumb">
+          <img src="thumbs/jibalji.png" alt="집알지에서 본 강남구 아파트 시세와 1년 그래프">
+          <span class="badge">웹 서비스</span>
+        </div>
+        <div class="card-body">
+          <h3>집알지</h3>
+          <p class="desc">국토교통부 실거래가로 우리 동네 아파트 시세와 1년 흐름을 보여 주는 사이트. 대출·취득세·중개보수도 계산해요.</p>
+          <div class="tags"><span>공공데이터</span><span>1년 그래프</span><span>계산기 3종</span></div>
+          <p class="controls"><b>안내</b> 오랜만에 열면 서버가 켜지는 데 1분쯤 걸려요</p>
+          <a class="open" href="https://jibalji.onrender.com" target="_blank" rel="noopener">▶ 시세 보러 가기</a>
         </div>
       </article>
     </div>

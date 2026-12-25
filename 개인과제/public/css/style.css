@@ -162,8 +162,18 @@ details summary { cursor: pointer; margin-top: 16px; font-weight: 600; color: va
   .header-inner { gap: 0; padding-top: 10px; }
   .tab { padding: 12px 10px; }
   .tabs { max-width: 100%; }
-  .form-row label { flex: 1 1 40%; }
-  .form-row .btn { width: 100%; }
+  /* 가격이 첫 화면에 바로 보이도록 검색 칸을 두 칸씩 묶는다 */
+  main.container { padding-top: 16px; }
+  #trade .panel-head { margin-bottom: 10px; }
+  #trade .panel-head h1 { font-size: 1.15rem; margin: 0; }
+  #trade .panel-head p { display: none; }
+  #trade-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; padding: 12px; }
+  #trade-form label { font-size: 0.78rem; gap: 2px; }
+  #trade-form .grow { min-width: 0; }
+  #trade-form select, #trade-form input { width: 100%; height: 42px; padding: 6px 10px; font-size: 16px; font-weight: 500; } /* 16px보다 작으면 아이폰이 화면을 확대함 */
+  #trade-form .btn { height: 42px; padding: 0; }
+  .status:empty { display: none; }
+  .hero { margin-top: 12px; padding: 16px 20px; }
   .hero-value { font-size: 1.9rem; }
   .stats { grid-template-columns: 1fr 1fr; }
   .stat .value { font-size: 1.05rem; }

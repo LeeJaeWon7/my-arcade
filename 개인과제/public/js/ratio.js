@@ -118,5 +118,5 @@ const Ratio = (() => {
     $('ratio-sort').addEventListener('change', () => draw(shown));
   }
 
-  return { init, home, detail };
+  return { init, home, detail, load, pct };
 })();

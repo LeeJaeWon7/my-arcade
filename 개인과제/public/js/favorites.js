@@ -5,9 +5,11 @@ const Fav = (() => {
   const idOf = (f) => `${f.lawd}|${f.umdNm}|${f.aptNm}`;
   const today = () => new Date().toLocaleDateString('sv'); // 2026-12-25
   let list = read();
+  const busy = new Set(); // 전월세를 확인하고 있는 지역
   let undo = null; // 방금 해제하기 전의 목록
 
-  // 항목: { lawd, umdNm, aptNm, checked: 가격을 확인한 날, snap: { ymd, last } }
+  // 항목: { lawd, umdNm, aptNm, checked: 가격을 확인한 날, snap: { ymd, last }, rent: { checked, ymd, type, jeonse, wolse, ratio } }
+  // snap은 매매, rent는 매매와 같은 평형의 최근 전세·월세와 전세가율
   function read() {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY));
@@ -59,9 +61,56 @@ const Fav = (() => {
             <span class="muted">${sido} ${name} ${Fmt.esc(f.umdNm)}</span>
             <span class="apt-price">${last ? Fmt.manwon(last.price) : f.snap ? '매매 없음' : '확인 중…'}</span>
             <span class="muted">${last ? Data.lastLabel(last) : f.snap ? '최근 1년' : '&nbsp;'}</span>
+            ${rentHtml(f)}
           </a>${button(f, ymd)}</div>`;
       })
       .join('');
+  }
+
+  function rentHtml(f) {
+    const r = f.rent;
+    // 매매 평형이 바뀌었으면 다른 평형끼리 나란히 보이지 않게 숨긴다
+    if (!r || (f.snap?.last && r.type && r.type !== f.snap.last.type))
+      return `<span class="fav-rent muted">${busy.has(f.lawd) ? '전세가율 확인 중…' : '전세가율은 다음 접속 때 확인해요.'}</span>`;
+    const row = (label, value) => `<span><span class="muted">${label}</span> <b>${value}</b></span>`;
+    return `<span class="fav-rent">
+      ${row('전세가율', r.ratio ? Ratio.pct(r.ratio) : '계산할 수 없음')}
+      ${row('전세', r.jeonse ? Data.priceText(r.jeonse) : '거래 없음')}
+      ${row('월세', r.wolse ? Data.priceText(r.wolse) : '거래 없음')}</span>`;
+  }
+
+  // 한 지역의 관심 단지 전월세와 전세가율을 한꺼번에 확인한다
+  async function updateRent(lawd, ymd) {
+    if (busy.has(lawd)) return; // 진행 중인 확인이 끝날 때 새로 담은 단지까지 함께 채워진다
+    busy.add(lawd);
+    render();
+    try {
+      const [ratios, sale, jeonse, wolse] = await Promise.all([
+        Ratio.load(lawd, ymd), Data.load(lawd, ymd), Data.load(lawd, ymd, 'jeonse'), Data.load(lawd, ymd, 'wolse'),
+      ]);
+      const missing = ratios.failed.length > 0;
+      write(
+        list.map((f) => {
+          if (f.lawd !== lawd || (missing && f.rent)) return f;
+          const mine = (r) => r.umdNm === f.umdNm && r.aptNm === f.aptNm;
+          const [s, j, w] = [sale, jeonse, wolse].map((d) => d.rows.filter(mine));
+          const base = [s, j, w].find((rows) => rows.length); // 매매가 없으면 전세, 월세 순으로 평형을 정한다
+          const type = base ? Data.mainLast(base).type : null;
+          const recent = (rows) => {
+            const same = rows.filter((r) => r.type === type);
+            if (!same.length) return null;
+            const { kind, price, deposit, date } = Data.mainLast(same);
+            return { kind, price, deposit, date };
+          };
+          const ratio = ratios.list.find((r) => mine(r) && r.type === type)?.ratio || null;
+          return { ...f, rent: { checked: missing ? '' : today(), ymd, type, jeonse: recent(j), wolse: recent(w), ratio } };
+        })
+      );
+    } catch {
+      // 다음에 접속할 때 다시 시도
+    }
+    busy.delete(lawd);
+    render();
   }
 
   const latestYmd = (f) => {
@@ -96,6 +145,8 @@ const Fav = (() => {
         // 다음에 접속할 때 다시 시도. 그동안은 저장해 둔 가격과 날짜를 보여준다
       }
     }
+    const stale = list.filter((f) => f.rent?.checked !== today() || (f.snap?.last && f.rent.type !== f.snap.last.type));
+    for (const lawd of new Set(stale.map((f) => f.lawd))) await updateRent(lawd, Data.lastMonth());
   }
 
   async function toggle(id, ymd) {
@@ -114,6 +165,7 @@ const Fav = (() => {
     } catch {
       // 가격은 다음 접속 때 확인
     }
+    updateRent(lawd, Data.lastMonth());
   }
 
   function init() {
@@ -125,6 +177,7 @@ const Fav = (() => {
         undo = null;
         say('');
         render();
+        refresh();
       }
     });
     window.addEventListener('storage', (e) => {

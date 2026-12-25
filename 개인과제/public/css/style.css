@@ -137,6 +137,10 @@ h3 { font-size: 0.95rem; margin: 18px 0 4px; }
 .apt-item .apt-name { padding-right: 32px; overflow-wrap: anywhere; }
 .fav-star { position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; border: 0; background: none; font-size: 1.4rem; line-height: 1; color: var(--muted); cursor: pointer; }
 .fav-star[aria-pressed="true"] { color: #c98a00; }
+#fav-list .apt-card { justify-content: flex-start; }
+.fav-rent { display: grid; gap: 2px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.fav-rent > span { display: flex; justify-content: space-between; gap: 8px; }
+.fav-rent b { text-align: right; }
 .fav-btn { margin-top: 12px; }
 .fav-btn[aria-pressed="true"] { background: var(--primary); color: #fff; }
 #fav-box { margin-top: 12px; }

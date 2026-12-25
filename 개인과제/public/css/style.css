@@ -184,12 +184,22 @@ h3 { font-size: 0.95rem; margin: 18px 0 4px; }
 #mv-form [data-finder] { margin-bottom: 14px; }
 #mv-form [data-finder] summary { margin: 4px 0 10px; }
 #mv-form .checkbox input { width: auto; }
+#mv-form h2 { margin-bottom: 10px; }
+.home-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.home-title b { font-size: 1rem; }
+.home-del { font: inherit; font-size: 0.85rem; border: 0; background: none; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 8px; }
+#mv-add { width: 100%; }
+#mv-add-note { margin: 8px 0 18px; }
+.sale { padding: 8px 2px; border-bottom: 1px dashed var(--line); font-size: 0.9rem; }
+.sale p { margin: 2px 0 0; color: var(--muted); }
+.sale .pay { display: flex; justify-content: space-between; gap: 12px; }
 .note { font-weight: 400; font-size: 0.8rem; color: var(--muted); }
 #mv-detail .total { border-bottom: 0; font-weight: 700; color: var(--primary); }
 #mv-detail .row { gap: 12px; }
 #mv-detail .row span:last-child { text-align: right; }
 #mv-detail .table-wrap { min-width: 0; }
 #mv-detail tr.on { background: var(--accent); }
+.tip { margin: 6px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--accent); font-size: 0.9rem; }
 .checks { margin: 0; padding-left: 18px; font-size: 0.9rem; display: grid; gap: 6px; }
 #mv-apts-card { margin-top: 16px; }
 #mv-find { margin-top: 12px; }

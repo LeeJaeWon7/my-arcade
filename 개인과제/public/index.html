@@ -169,62 +169,14 @@
     <section id="move" class="panel">
       <div class="panel-head">
         <h1>갈아타기 계산기</h1>
-        <p class="muted">지금 집을 팔고 세금과 대출을 정리하면, 어떤 집까지 살 수 있는지 계산해요. (집이 한 채인 세대 기준)</p>
+        <p class="muted">지금 집을 팔고 세금과 대출을 정리하면, 어떤 집까지 살 수 있는지 계산해요. 집이 여러 채여도 됩니다.</p>
       </div>
       <div class="calc-grid">
         <form id="mv-form" class="card">
-          <fieldset>
-            <legend>1. 지금 내 집</legend>
-            <details data-finder>
-              <summary>내 아파트 최근 거래가 불러오기</summary>
-            <div class="pair">
-              <label>시·도 <select id="mv-from-sido"></select></label>
-              <label>시·군·구 <select id="mv-from-sigungu"></select></label>
-            </div>
-              <label>단지명 <input type="text" id="mv-apt" list="mv-apts" autocomplete="off" placeholder="예: 래미안" /></label>
-              <datalist id="mv-apts"></datalist>
-              <label>전용면적 <select id="mv-type"></select></label>
-              <p id="mv-apt-status" class="hint" role="status"></p>
-            </details>
-            <label>팔 가격 (만원)
-              <input type="number" id="mv-sell" value="110000" min="0" step="any" inputmode="numeric" />
-              <span class="hint" data-hint-for="mv-sell"></span>
-            </label>
-            <label>산 가격 (만원)
-              <input type="number" id="mv-buy" value="60000" min="0" step="any" inputmode="numeric" />
-              <span class="hint" data-hint-for="mv-buy"></span>
-            </label>
-            <div class="pair">
-              <label>산 날 (잔금일) <input type="date" id="mv-buy-date" value="2019-06-01" /></label>
-              <label>팔 날 (잔금일) <input type="date" id="mv-sell-date" /></label>
-            </div>
-            <div class="pair">
-              <label>직접 산 기간 (년) <input type="number" id="mv-live-y" value="5" min="0" step="1" inputmode="numeric" /></label>
-              <label>(개월) <input type="number" id="mv-live-m" value="0" min="0" max="11" step="1" inputmode="numeric" /></label>
-            </div>
-            <label>살 때 조정대상지역이었나요?
-              <select id="mv-reg">
-                <option value="unknown">잘 모르겠어요</option>
-                <option value="yes">네</option>
-                <option value="no">아니요</option>
-              </select>
-              <span class="note">서울은 2017년 8월 3일 ~ 2023년 1월 4일, 2025년 10월 16일 이후에 샀다면 "네"예요. 강남·서초·송파·용산구는 2017년 8월 3일 이후 계속 해당해요.</span>
-            </label>
-            <label>남은 주택담보대출 (만원)
-              <input type="number" id="mv-loan" value="20000" min="0" step="any" inputmode="numeric" />
-              <span class="hint" data-hint-for="mv-loan"></span>
-            </label>
-            <label>세입자에게 돌려줄 보증금 (만원)
-              <input type="number" id="mv-deposit" value="0" min="0" step="any" inputmode="numeric" />
-              <span class="hint" data-hint-for="mv-deposit"></span>
-            </label>
-            <label>살 때 낸 취득세·중개보수·수리비 (만원)
-              <input type="number" id="mv-costs" value="1000" min="0" step="any" inputmode="numeric" />
-              <span class="hint" data-hint-for="mv-costs"></span>
-              <span class="note">새시 교체나 확장처럼 집값을 올린 공사만 넣어요. 도배·장판은 빠집니다.</span>
-            </label>
-            <label class="checkbox"><input type="checkbox" id="mv-joint" /> 부부 공동명의 (절반씩)</label>
-          </fieldset>
+          <h2>1. 지금 가진 집</h2>
+          <div id="mv-homes"></div>
+          <button type="button" id="mv-add" class="btn ghost">+ 집 추가하기</button>
+          <p id="mv-add-note" class="note">같이 사는 가족(세대)이 가진 집을 모두 넣어 주세요. 최대 4채까지 넣을 수 있어요.</p>
           <fieldset>
             <legend>2. 내 돈과 소득</legend>
             <label>추가 종자돈 (만원)
@@ -235,7 +187,7 @@
               <input type="number" id="mv-income" value="8000" min="0" step="any" inputmode="numeric" />
               <span class="hint" data-hint-for="mv-income"></span>
             </label>
-            <label>다른 대출의 1년 원리금 (만원)
+            <label>다른 대출의 1년 원리금 (만원) <span class="note">계속 가질 집의 대출도 넣어요.</span>
               <input type="number" id="mv-debt" value="0" min="0" step="any" inputmode="numeric" />
               <span class="hint" data-hint-for="mv-debt"></span>
             </label>
@@ -263,7 +215,7 @@
           <div class="card result-card">
             <div id="mv-summary" class="summary"></div>
             <div id="mv-detail" class="summary"></div>
-            <p class="disclaimer">※ <span id="mv-checked"></span>에 확인한 규정으로 계산한 참고용 금액입니다. 처음 보이는 숫자는 예시예요. 집이 두 채 이상이거나 상속·증여·분양권·재건축인 경우에는 맞지 않습니다. 실제 대출은 KB시세와 은행 심사에 따라 달라지니, 계약 전에 세무사와 은행에서 꼭 확인하세요. 입력한 내용은 저장하거나 보내지 않습니다.</p>
+            <p class="disclaimer">※ <span id="mv-checked"></span>에 확인한 규정으로 계산한 참고용 금액입니다. 처음 보이는 숫자는 예시예요. 상속·증여받은 집, 분양권·입주권, 임대사업자, 재건축은 계산이 달라 맞지 않습니다. 실제 대출은 KB시세와 은행 심사에 따라 달라지니, 계약 전에 세무사와 은행에서 꼭 확인하세요. 입력한 내용은 저장하거나 보내지 않습니다.</p>
           </div>
           <div class="card" id="mv-apts-card">
             <h2>살 수 있는 아파트</h2>

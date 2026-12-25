@@ -23,6 +23,17 @@ const SERVICE_KEY = (process.env.DATA_GO_KR_KEY || '').trim();
 // 국토교통부 아파트 매매 실거래가 상세 자료 (이름이 비슷한 '아파트 매매 실거래가 자료'와는 활용신청이 따로다)
 const API_URL = 'https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev';
 
+// 화면에서 고를 수 있는 지역만 조회를 허용한다 (모르는 사람이 인증키 호출 한도를 써버리지 않도록)
+const REGIONS = new Function(`${fs.readFileSync(path.join(ROOT, 'js/regions.js'), 'utf8')}; return REGIONS;`)();
+const LAWD_CODES = new Set(Object.values(REGIONS).flatMap((map) => Object.values(map)));
+
+// 실거래가 공개가 시작된 2006년 1월부터 이번 달(한국 시간)까지만 조회 가능
+function isValidMonth(ymd) {
+  if (!/^\d{4}(0[1-9]|1[0-2])$/.test(ymd)) return false;
+  const thisMonth = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 7).replace('-', '');
+  return ymd >= '200601' && ymd <= thisMonth;
+}
+
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -42,6 +53,7 @@ function sendJson(res, status, obj) {
 const CACHE_MS = 60 * 60 * 1000;
 const CACHE_MAX = 500;
 const cache = new Map();
+const pending = new Map(); // 여러 명이 동시에 같은 자료를 요청하면 한 번만 불러온다
 
 function sendXml(res, status, text, cacheable) {
   res.writeHead(status, {
@@ -84,8 +96,8 @@ async function fetchAllPages(target) {
 async function handleAptTrade(req, res, url) {
   const lawd = url.searchParams.get('lawd') || '';
   const ymd = url.searchParams.get('ymd') || '';
-  if (!/^\d{5}$/.test(lawd) || !/^\d{6}$/.test(ymd)) {
-    return sendJson(res, 400, { error: 'BAD_PARAMS', message: '지역코드(5자리)와 계약년월(YYYYMM)이 필요합니다.' });
+  if (!LAWD_CODES.has(lawd) || !isValidMonth(ymd)) {
+    return sendJson(res, 400, { error: 'BAD_PARAMS', message: '조회할 수 없는 지역이거나 기간입니다. (2006년 1월부터 이번 달까지)' });
   }
   if (!SERVICE_KEY) {
     return sendJson(res, 503, { error: 'NO_KEY', message: '서버에 공공데이터포털 서비스 키가 설정되지 않았습니다. .env 파일을 확인하세요.' });
@@ -99,7 +111,10 @@ async function handleAptTrade(req, res, url) {
   const target = `${API_URL}?serviceKey=${key}&LAWD_CD=${lawd}&DEAL_YMD=${ymd}`;
 
   try {
-    const upstream = await fetchAllPages(target);
+    if (!pending.has(cacheKey)) {
+      pending.set(cacheKey, fetchAllPages(target).finally(() => pending.delete(cacheKey)));
+    }
+    const upstream = await pending.get(cacheKey);
     const { text } = upstream;
     const ok = isOk(upstream); // 키 오류 같은 실패 응답은 저장하지 않는다
     if (ok) {
@@ -115,7 +130,7 @@ async function handleAptTrade(req, res, url) {
 
 function serveStatic(req, res, url) {
   let filePath = path.normalize(path.join(ROOT, decodeURIComponent(url.pathname)));
-  if (!filePath.startsWith(ROOT)) {
+  if (filePath !== ROOT && !filePath.startsWith(ROOT + path.sep)) {
     res.writeHead(403);
     return res.end('Forbidden');
   }
@@ -132,12 +147,20 @@ function serveStatic(req, res, url) {
   });
 }
 
+async function handle(req, res) {
+  const url = new URL(req.url, 'http://localhost');
+  if (url.pathname === '/api/status') return sendJson(res, 200, { hasKey: Boolean(SERVICE_KEY) });
+  if (url.pathname === '/api/apt-trade') return handleAptTrade(req, res, url);
+  serveStatic(req, res, url);
+}
+
 http
   .createServer((req, res) => {
-    const url = new URL(req.url, `http://${req.headers.host}`);
-    if (url.pathname === '/api/status') return sendJson(res, 200, { hasKey: Boolean(SERVICE_KEY) });
-    if (url.pathname === '/api/apt-trade') return handleAptTrade(req, res, url);
-    serveStatic(req, res, url);
+    // 잘못된 주소 하나 때문에 서버 전체가 꺼지지 않도록, 요청 처리 중 오류는 여기서 끝낸다
+    handle(req, res).catch(() => {
+      if (!res.headersSent) res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('400 Bad Request');
+    });
   })
   .listen(PORT, () => {
     console.log(`부동산 정보 사이트: http://localhost:${PORT}`);

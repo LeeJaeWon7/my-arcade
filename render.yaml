@@ -1,0 +1,15 @@
+# 집알지(개인과제/)를 Render(render.com)에 공개하기 위한 설정
+services:
+  - type: web
+    name: jibalji
+    runtime: node
+    plan: free
+    region: singapore # 한국에서 가장 가까운 지역
+    buildCommand: echo "설치할 패키지 없음"
+    startCommand: node 개인과제/server.js
+    healthCheckPath: /api/status
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATA_GO_KR_KEY # 인증키는 여기에 적지 않고, 배포할 때 Render 화면에서 입력
+        sync: false

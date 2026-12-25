@@ -23,8 +23,14 @@
     <!-- ───────── 실거래가 조회 ───────── -->
     <section id="trade" class="panel active">
       <div class="panel-head">
-        <h1>우리 동네 아파트, 얼마에 팔렸을까?</h1>
+        <h1>우리 동네 아파트, 얼마에 거래됐을까?</h1>
         <p class="muted">국토교통부 실거래가 자료로 지역 시세와 1년 흐름을 보여드려요.</p>
+      </div>
+
+      <div id="trade-kind" class="toggle kinds" role="group" aria-label="거래 종류">
+        <button type="button" data-kind="sale">매매</button>
+        <button type="button" data-kind="jeonse">전세</button>
+        <button type="button" data-kind="wolse">월세</button>
       </div>
 
       <form id="trade-form" class="card form-row">
@@ -69,6 +75,8 @@
           <p id="hero-delta" class="hero-delta"></p>
         </div>
 
+        <p id="rent-note" class="disclaimer hidden"></p>
+
         <div id="trade-stats" class="stats hidden"></div>
 
         <div class="card">
@@ -76,7 +84,7 @@
             <h2 id="trend-title"></h2>
             <div class="toggle" role="group" aria-label="그래프 기준">
               <button type="button" data-metric="price">거래가</button>
-              <button type="button" data-metric="ppa">평당가</button>
+              <button type="button" data-metric="alt">평당가</button>
             </div>
           </div>
           <div id="trend-chart" class="chart"></div>
@@ -106,7 +114,7 @@
                 <option value="date-desc">최신 거래순</option>
                 <option value="price-desc">가격 높은순</option>
                 <option value="price-asc">가격 낮은순</option>
-                <option value="ppa-desc">평당가 높은순</option>
+                <option value="alt-desc" id="sort-alt">평당가 높은순</option>
                 <option value="area-desc">면적 큰순</option>
               </select>
             </label>
@@ -116,7 +124,7 @@
               <thead>
                 <tr>
                   <th>계약일</th><th>단지명</th><th>법정동</th><th class="num">전용면적</th>
-                  <th class="num">층</th><th class="num">거래금액</th><th class="num">평당가</th><th>건축년도</th><th>거래유형</th>
+                  <th class="num">층</th><th class="num" id="th-price">거래금액</th><th class="num" id="th-alt">평당가</th><th>건축년도</th><th id="th-type">거래유형</th>
                 </tr>
               </thead>
               <tbody id="trade-tbody"></tbody>

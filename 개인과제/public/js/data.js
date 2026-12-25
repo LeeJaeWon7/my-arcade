@@ -3,10 +3,20 @@ const Data = (() => {
   const PYEONG = 3.305785; // 1평 = 3.3058㎡
   const MONTHS = 12;
 
+  // 거래 종류별로 화면에 쓰는 이름. 월세는 price가 다달이 내는 돈이고, 보증금은 deposit에 따로 있다
+  const KINDS = {
+    sale: { label: '매매', price: '거래가', alt: '평당가', altKey: 'ppa', type: '거래유형' },
+    jeonse: { label: '전세', price: '전세가', alt: '평당가', altKey: 'ppa', type: '계약구분' },
+    wolse: { label: '월세', price: '월세', alt: '보증금', altKey: 'deposit', type: '계약구분' },
+  };
+
   // 신규(영문) / 구버전(한글) 응답 태그 모두 지원
   const FIELDS = {
     aptNm: ['aptNm', '아파트'],
     dealAmount: ['dealAmount', '거래금액'],
+    deposit: ['deposit', '보증금액'],
+    monthlyRent: ['monthlyRent', '월세금액'],
+    contractType: ['contractType'],
     excluUseAr: ['excluUseAr', '전용면적'],
     floor: ['floor', '층'],
     dealYear: ['dealYear', '년'],
@@ -27,12 +37,17 @@ const Data = (() => {
   }
 
   function toRow(get) {
-    const price = Number(String(get('dealAmount')).replace(/[^\d]/g, ''));
+    const money = (k) => Number(String(get(k)).replace(/[^\d]/g, ''));
+    const deposit = money('deposit'), rent = money('monthlyRent');
+    const kind = rent ? 'wolse' : deposit ? 'jeonse' : 'sale';
+    const price = rent || deposit || money('dealAmount');
     const area = Number(get('excluUseAr'));
     const y = String(get('dealYear')), m = String(get('dealMonth')).padStart(2, '0'), d = String(get('dealDay')).padStart(2, '0');
     return {
       aptNm: get('aptNm'),
+      kind,
       price, // 만원
+      deposit,
       area,
       type: Math.floor(area), // 84.97㎡ → "84㎡" 평형으로 묶기
       floor: get('floor'),
@@ -40,7 +55,7 @@ const Data = (() => {
       ym: y + m,
       umdNm: get('umdNm'),
       buildYear: get('buildYear'),
-      dealingGbn: get('dealingGbn') || '-',
+      dealingGbn: get('dealingGbn') || get('contractType') || '-',
       canceled: String(get('cdealType')).trim() === 'O',
       ppa: area ? price / (area / PYEONG) : 0, // 평당가(만원)
     };
@@ -82,7 +97,7 @@ const Data = (() => {
     ['가상 그린힐', '푸른동', 2011, 5600, [84.97, 101.2]],
   ];
 
-  function sampleMonth(lawd, ym) {
+  function sampleMonth(api, lawd, ym) {
     let seed = (Number(lawd) * 31 + Number(ym) * 17) % 2147483646 + 1;
     const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     rand();
@@ -101,12 +116,20 @@ const Data = (() => {
         dealingGbn: rand() > 0.15 ? '중개거래' : '직거래',
         cdealType: '',
       };
-      return toRow((k) => row[k]);
+      if (api === 'rent') {
+        const jeonse = row.dealAmount * 0.55;
+        const share = rand() < 0.45 ? 0.1 + rand() * 0.4 : 1; // 보증금 비율. 1이면 전세
+        row.deposit = Math.round((jeonse * share) / 500) * 500;
+        row.monthlyRent = share < 1 ? Math.round((jeonse * (1 - share) * 0.045) / 12 / 5) * 5 : 0;
+        row.dealingGbn = '';
+        row.contractType = rand() > 0.35 ? '신규' : '갱신';
+      }
+      return toRow((k) => row[k] ?? '');
     });
   }
 
-  async function fetchMonth(lawd, ym) {
-    const res = await fetch(`/api/apt-trade?lawd=${lawd}&ymd=${ym}`);
+  async function fetchMonth(api, lawd, ym) {
+    const res = await fetch(`/api/apt-${api}?lawd=${lawd}&ymd=${ym}`);
     const type = res.headers.get('content-type') || '';
     if (type.includes('json')) {
       const err = await res.json();
@@ -117,14 +140,14 @@ const Data = (() => {
     return parseXml(await res.text());
   }
 
-  async function fetchYear(lawd, ymd) {
+  async function fetchYear(api, lawd, ymd) {
     const months = monthsUntil(ymd);
     let first;
     try {
-      first = await fetchMonth(lawd, ymd); // 키·연결 문제는 첫 요청 한 번으로 확인
+      first = await fetchMonth(api, lawd, ymd); // 키·연결 문제는 첫 요청 한 번으로 확인
     } catch (err) {
       if (err.code !== 'NO_KEY') throw err;
-      return { lawd, ymd, months, sample: true, failed: [], canceled: [], rows: months.flatMap((m) => sampleMonth(lawd, m)) };
+      return { lawd, ymd, months, sample: true, failed: [], canceled: [], rows: months.flatMap((m) => sampleMonth(api, lawd, m)) };
     }
     const all = [...first];
     const failed = [];
@@ -135,7 +158,7 @@ const Data = (() => {
         while (queue.length) {
           const m = queue.shift();
           try {
-            all.push(...(await fetchMonth(lawd, m)));
+            all.push(...(await fetchMonth(api, lawd, m)));
           } catch {
             failed.push(m);
           }
@@ -151,10 +174,14 @@ const Data = (() => {
 
   // 같은 지역·월은 한 번만 불러오기 (첫 화면과 상세 화면이 함께 사용)
   const cache = new Map();
-  function load(lawd, ymd) {
-    const key = `${lawd}-${ymd}`;
+  async function load(lawd, ymd, kind = 'sale') {
+    const d = await loadAll(kind === 'sale' ? 'trade' : 'rent', lawd, ymd); // 전세와 월세는 한 자료에 섞여 있다
+    return { ...d, kind, rows: d.rows.filter((r) => r.kind === kind) };
+  }
+  function loadAll(api, lawd, ymd) {
+    const key = `${api}-${lawd}-${ymd}`;
     if (!cache.has(key)) {
-      const p = fetchYear(lawd, ymd);
+      const p = fetchYear(api, lawd, ymd);
       cache.set(key, p);
       p.then((d) => d.failed.length && cache.delete(key), () => cache.delete(key));
     }
@@ -192,7 +219,9 @@ const Data = (() => {
     const main = [...groupBy(rows, (r) => r.type).values()].sort((a, b) => b.length - a.length)[0];
     return main.reduce((a, b) => (b.date > a.date ? b : a));
   }
-  const lastLabel = (r) => `전용 ${r.type}㎡ 최근 거래 (${r.date.slice(2).replace(/-/g, '.')})`;
+  // 월세는 "보증금 / 월세"로 함께 보여준다
+  const priceText = (r) => (r.kind === 'wolse' ? `${Fmt.manwon(r.deposit)} / ${Fmt.manwon(r.price)}` : Fmt.manwon(r.price));
+  const lastLabel = (r) => `전용 ${r.type}㎡ 최근 ${KINDS[r.kind || 'sale'].label} (${r.date.slice(2).replace(/-/g, '.')})`;
 
   // 기본 조회월: 지난달 (실거래 신고기한 30일 고려)
   function lastMonth() {
@@ -207,19 +236,19 @@ const Data = (() => {
     return null;
   }
 
-  const detailHash = (d, r) => `#apt/${d.lawd}/${d.ymd}/${encodeURIComponent(r.umdNm)}/${encodeURIComponent(r.aptNm)}`;
+  const detailHash = (d, r) => `#apt/${d.lawd}/${d.ymd}/${encodeURIComponent(r.umdNm)}/${encodeURIComponent(r.aptNm)}${d.kind && d.kind !== 'sale' ? `/${d.kind}` : ''}`;
 
   // 화면 위쪽 안내문 (가상 데이터 / 일부 달 누락)
   function noticeHtml(d) {
     if (d.sample)
       return `<p>⚠️ <strong>지금 보이는 단지와 가격은 모두 가상 데이터입니다.</strong> 실제 거래가 아니에요.</p>
         <details><summary>실제 데이터 연결 방법</summary>
-        <p><a href="https://www.data.go.kr" target="_blank" rel="noopener">data.go.kr</a>에서 "국토교통부_아파트 매매 실거래가 상세 자료" 활용신청 →
+        <p><a href="https://www.data.go.kr" target="_blank" rel="noopener">data.go.kr</a>에서 "국토교통부_아파트 매매 실거래가 상세 자료"와 "국토교통부_아파트 전월세 실거래가 자료" 활용신청 →
         <code>.env</code> 파일에 <code>DATA_GO_KR_KEY=발급받은키</code> 입력 → 서버 재시작</p></details>`;
     if (d.failed.length)
       return `<p>${d.failed.map(Fmt.ym).join(', ')} 자료를 불러오지 못해 그래프와 집계에서 빠졌습니다. 잠시 후 다시 조회해 주세요.</p>`;
     return '';
   }
 
-  return { PYEONG, load, median, groupBy, monthly, mainLast, lastLabel, lastMonth, regionName, detailHash, noticeHtml };
+  return { KINDS, PYEONG, load, median, groupBy, monthly, mainLast, priceText, lastLabel, lastMonth, regionName, detailHash, noticeHtml };
 })();

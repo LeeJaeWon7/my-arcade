@@ -57,7 +57,7 @@ const Fav = (() => {
           <a class="apt-card" href="${Data.detailHash({ lawd: f.lawd, ymd }, f)}">
             <span class="apt-name">${Fmt.esc(f.aptNm)}</span>
             <span class="muted">${sido} ${name} ${Fmt.esc(f.umdNm)}</span>
-            <span class="apt-price">${last ? Fmt.manwon(last.price) : f.snap ? '거래 없음' : '확인 중…'}</span>
+            <span class="apt-price">${last ? Fmt.manwon(last.price) : f.snap ? '매매 없음' : '확인 중…'}</span>
             <span class="muted">${last ? Data.lastLabel(last) : f.snap ? '최근 1년' : '&nbsp;'}</span>
           </a>${button(f, ymd)}</div>`;
       })
@@ -71,6 +71,7 @@ const Fav = (() => {
 
   // 불러온 지역 자료로 저장된 가격을 갱신. 더 옛날 기준월이나 빠진 달이 있는 자료로는 덮어쓰지 않는다
   function observe(d) {
+    if (d.kind !== 'sale') return; // 관심 단지에는 매매가를 보여준다
     let changed = false;
     const next = list.map((f) => {
       if (f.lawd !== d.lawd || (f.snap && (d.ymd < f.snap.ymd || d.failed.length))) return f;

@@ -95,6 +95,8 @@ legend { font-size: 0.9rem; font-weight: 600; padding: 0 4px; }
 .data-table .canceled .price { text-decoration: line-through; }
 #direct-label { flex-wrap: wrap; margin-top: 12px; }
 
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
 /* 실거래가 첫 화면 · 단지 상세 */
 h2 { font-size: 1.1rem; margin: 0; }
 h2 small { font-size: 0.85rem; font-weight: 400; }
@@ -127,6 +129,28 @@ h3 { font-size: 0.95rem; margin: 18px 0 4px; }
 .toggle.kinds button { font-size: 1rem; padding: 10px 26px; }
 .toggle.kinds button[aria-pressed="true"] { background: var(--primary); color: #fff; }
 #rent-note { margin-top: 10px; }
+
+#compare-start { margin-top: 12px; width: 100%; }
+#compare-body { margin-top: 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.chips .chip { padding: 8px 14px; max-width: 100%; white-space: normal; text-align: left; }
+#compare-home { min-width: 0; max-width: 240px; }
+#compare-table { margin-top: 12px; }
+#compare-table .apt-tip { margin-top: 8px; }
+#compare-table button { font: inherit; border: 0; background: none; color: var(--primary); font-weight: 600; text-decoration: underline; cursor: pointer; padding: 6px; }
+.compare { table-layout: fixed; width: 100%; }
+.compare th, .compare td { white-space: normal; overflow-wrap: anywhere; vertical-align: top; padding: 9px 8px; }
+.compare td, .compare thead th { text-align: right; font-variant-numeric: tabular-nums; }
+.compare thead .muted { display: block; word-break: keep-all; font-weight: 400; font-size: 0.75rem; }
+.compare td .muted { font-size: 0.78rem; }
+.compare tr > :first-child { width: 120px; text-align: left; }
+.compare tbody th { position: static; word-break: keep-all; }
+#compare-table .table-wrap { max-height: none; }
+#compare-note:empty { display: none; }
+#compare-body .disclaimer a { color: var(--primary); }
+.compare select { width: 100%; max-width: 110px; padding: 6px 4px; }
+.compare .up { color: #c62828; }
+.compare .down { color: #1c5fb8; }
 
 #ratio-start { margin-top: 12px; }
 #ratio-status:empty { display: none; }
@@ -249,6 +273,9 @@ details summary { cursor: pointer; margin-top: 16px; font-weight: 600; color: va
   #fav-box .disclaimer { margin-top: 8px; font-size: 0.75rem; }
   #fav-list { display: flex; overflow-x: auto; margin-top: 8px; }
   #fav-list .apt-item { flex: 0 0 min(240px, 82%); }
+  .compare th, .compare td { padding: 8px 5px; font-size: 0.85rem; }
+  .compare tr > :first-child { width: 72px; }
+  .compare select, #compare-home { font-size: 16px; }
   #mv-summary .value { font-size: 1.5rem; }
   #mv-detail .data-table th, #mv-detail .data-table td { padding: 9px 8px; font-size: 0.82rem; }
   #mv-detail .data-table td:first-child { white-space: normal; }

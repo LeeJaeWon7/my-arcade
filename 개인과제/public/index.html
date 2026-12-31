@@ -67,6 +67,16 @@
       <div id="fav-box" class="card hidden">
         <h2>★ 관심 단지 <small id="fav-count" class="muted"></small></h2>
         <div id="fav-list" class="apt-list"></div>
+        <p id="compare-hint" class="apt-tip muted hidden">한 곳 더 ☆를 누르면 나란히 비교할 수 있어요.</p>
+        <button type="button" id="compare-start" class="btn ghost" aria-controls="compare-body">나란히 비교하기</button>
+        <div id="compare-body" class="hidden">
+          <p class="apt-tip muted">비교할 단지를 2~3곳 고르세요.</p>
+          <div id="compare-picks" class="chips" role="group" aria-label="비교할 단지"></div>
+          <p id="compare-note" class="hint" role="status"></p>
+          <label class="inline">내 집 <select id="compare-home"></select></label>
+          <div id="compare-table"></div>
+          <p class="disclaimer">최근 1년 거래로 계산하고 직거래와 전세 갱신 계약은 뺐습니다. 1년 변화는 처음 3개월과 마지막 3개월의 중위가를 비교한 값이에요. 세금과 대출까지 따져 보려면 <a href="#move">갈아타기 계산기</a>를 써 보세요.</p>
+        </div>
         <p class="disclaimer">가격은 가장 많이 거래된 평형의 최근 거래이고(직거래 제외), 전세가율은 같은 평형의 1년 중위가로 계산합니다. 목록은 이 휴대폰(PC)의 브라우저에만 저장됩니다. 인터넷 기록을 지우면 목록도 사라져요.</p>
       </div>
 
@@ -359,6 +369,7 @@
   <script src="js/favorites.js"></script>
   <script src="js/chart.js"></script>
   <script src="js/ratio.js"></script>
+  <script src="js/compare.js"></script>
   <script src="js/trade.js"></script>
   <script src="js/detail.js"></script>
   <script src="js/calculators.js"></script>

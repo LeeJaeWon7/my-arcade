@@ -65,6 +65,7 @@ const Fav = (() => {
           </a>${button(f, ymd)}</div>`;
       })
       .join('');
+    document.dispatchEvent(new Event('jibalji:fav')); // 비교 표에 알린다
   }
 
   function rentHtml(f) {
@@ -188,5 +189,7 @@ const Fav = (() => {
     render();
   }
 
-  return { init, button, observe, refresh };
+  const items = () => list.map((f) => ({ id: idOf(f), lawd: f.lawd, umdNm: f.umdNm, aptNm: f.aptNm }));
+
+  return { init, items, button, observe, refresh };
 })();

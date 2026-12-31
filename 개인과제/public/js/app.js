@@ -22,6 +22,7 @@
   window.addEventListener('hashchange', route);
 
   bindManwonHints();
+  Compare.init();
   Fav.init();
   Ratio.init();
   Trade.init(Detail.parse(location.hash));

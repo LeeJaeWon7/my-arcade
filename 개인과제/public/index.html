@@ -44,7 +44,7 @@
         <label>기준월
           <input type="month" id="ymd" required />
         </label>
-        <label>전용면적
+        <label for="area-filter"><span>전용면적 <i data-term-slot="area"></i></span>
           <select id="area-filter">
             <option value="all">전체</option>
             <option value="small">60㎡ 이하</option>
@@ -57,7 +57,7 @@
         </label>
         <button type="submit" class="btn primary">조회</button>
       </form>
-      <label id="direct-label" class="checkbox hidden"><input type="checkbox" id="direct-in" /> 직거래도 시세 계산에 넣기
+      <label id="direct-label" class="checkbox hidden"><input type="checkbox" id="direct-in" /> 직거래도 시세 계산에 넣기 <i data-term-slot="direct"></i>
         <span class="note">가족끼리 싸게 넘긴 거래가 섞일 수 있어 처음에는 빼고 계산해요.</span></label>
       <p id="trade-status" class="status muted" role="status"></p>
 
@@ -121,7 +121,7 @@
         </div>
 
         <div class="card">
-          <h2>단지별 전세가율</h2>
+          <h2>단지별 전세가율 <i data-term-slot="ratio"></i></h2>
           <p class="apt-tip muted">매매가에 비해 전세가가 몇 %인지 비교해요.</p>
           <button type="button" id="ratio-start" class="btn ghost">전세가율 보기</button>
           <p id="ratio-status" class="status muted" role="status"></p>
@@ -193,7 +193,7 @@
           <p id="mv-add-note" class="note">같이 사는 가족(세대)이 가진 집을 모두 넣어 주세요. 최대 4채까지 넣을 수 있어요.</p>
           <fieldset>
             <legend>2. 내 돈과 소득</legend>
-            <label>추가 종자돈 (만원)
+            <label for="mv-seed"><span>추가 종자돈 (만원) <i data-term-slot="seed"></i></span>
               <input type="number" id="mv-seed" value="5000" min="0" step="any" inputmode="numeric" />
               <span class="hint" data-hint-for="mv-seed"></span>
             </label>
@@ -201,7 +201,7 @@
               <input type="number" id="mv-income" value="8000" min="0" step="any" inputmode="numeric" />
               <span class="hint" data-hint-for="mv-income"></span>
             </label>
-            <label>다른 대출의 1년 원리금 (만원) <span class="note">계속 가질 집의 대출도 넣어요.</span>
+            <label for="mv-debt"><span>다른 대출의 1년 원리금 (만원) <i data-term-slot="pni"></i></span> <span class="note">계속 가질 집의 대출도 넣어요.</span>
               <input type="number" id="mv-debt" value="0" min="0" step="any" inputmode="numeric" />
               <span class="hint" data-hint-for="mv-debt"></span>
             </label>
@@ -222,7 +222,7 @@
               <div id="mv-targets"></div>
               <p id="mv-target-note" class="hint" role="status"></p>
             </div>
-            <label>전용면적
+            <label for="mv-large"><span>전용면적 <i data-term-slot="area"></i></span>
               <select id="mv-large"><option value="small">85㎡ 이하</option><option value="large">85㎡ 초과</option></select>
             </label>
             <label>이사·등기 비용 (만원)
@@ -266,11 +266,11 @@
           <label>대출 기간 (년)
             <input type="number" id="loan-years" value="30" min="1" max="50" step="1" />
           </label>
-          <label>거치 기간 (년)
+          <label for="loan-grace"><span>거치 기간 (년) <i data-term-slot="grace"></i></span>
             <input type="number" id="loan-grace" value="0" min="0" step="1" />
           </label>
           <fieldset>
-            <legend>상환 방식</legend>
+            <legend>상환 방식 <i data-term-slot="repay"></i></legend>
             <label class="radio"><input type="radio" name="loan-type" value="equal-payment" checked /> 원리금균등</label>
             <label class="radio"><input type="radio" name="loan-type" value="equal-principal" /> 원금균등</label>
             <label class="radio"><input type="radio" name="loan-type" value="bullet" /> 만기일시</label>
@@ -303,7 +303,7 @@
             <input type="number" id="tax-price" value="80000" min="0" step="100" />
             <span class="hint" data-hint-for="tax-price"></span>
           </label>
-          <label>전용면적
+          <label for="tax-area"><span>전용면적 <i data-term-slot="area"></i></span>
             <select id="tax-area">
               <option value="small">85㎡ 이하</option>
               <option value="large">85㎡ 초과</option>
@@ -317,8 +317,8 @@
               <option value="4">4주택 이상</option>
             </select>
           </label>
-          <label class="checkbox"><input type="checkbox" id="tax-regulated" /> 조정대상지역 내 주택</label>
-          <label class="checkbox"><input type="checkbox" id="tax-temp" /> 일시적 2주택 (기존 주택 처분 예정)</label>
+          <label class="checkbox"><input type="checkbox" id="tax-regulated" /> 조정대상지역 내 주택 <i data-term-slot="regulated"></i></label>
+          <label class="checkbox"><input type="checkbox" id="tax-temp" /> 일시적 2주택 (기존 주택 처분 예정) <i data-term-slot="temp"></i></label>
         </form>
         <div class="card result-card">
           <div id="tax-summary" class="summary"></div>
@@ -366,6 +366,7 @@
 
   <script src="js/format.js"></script>
   <script src="js/regions.js"></script>
+  <script src="js/terms.js"></script>
   <script src="js/data.js"></script>
   <script src="js/favorites.js"></script>
   <script src="js/chart.js"></script>

@@ -30,7 +30,7 @@ const Trade = (() => {
     const now = series[series.length - 1], prev = series[series.length - 2];
     $('hero-region').textContent = `${sido} ${name}`;
     $('hero-sample').classList.toggle('hidden', !data.sample);
-    $('hero-label').textContent = `${Fmt.ym(data.ymd)} 중위 ${K().price}`;
+    $('hero-label').innerHTML = `${Fmt.ym(data.ymd)} 중위 ${K().price} ${Terms.html('median')}`;
     $('hero-value').textContent = now.value == null ? '거래 없음' : Fmt.manwon(now.value);
     $('hero-delta').innerHTML = now.value != null && prev.value ? Fmt.delta(now.value, prev.value, '전월보다') : '';
 
@@ -47,7 +47,7 @@ const Trade = (() => {
       stat(`평균 ${K().price}`, Fmt.manwon(avg('price'))) +
       (data.kind === 'wolse'
         ? stat('중위 보증금', Fmt.manwon(Data.median(monthRows.map((r) => r.deposit))))
-        : stat('평균 평당가', Fmt.manwon(avg('ppa')), '전용면적 기준')) +
+        : stat(`평균 평당가 ${Terms.html('ppa')}`, Fmt.manwon(avg('ppa')), '전용면적 기준')) +
       stat(`최고 ${K().price}`, Fmt.manwon(max.price), `${Fmt.esc(max.aptNm)} ${max.area}㎡`) +
       stat(`최저 ${K().price}`, Fmt.manwon(min.price), `${Fmt.esc(min.aptNm)} ${min.area}㎡`);
   }
@@ -137,13 +137,13 @@ const Trade = (() => {
     const rows = Data.counted(data).filter(area);
     const named = byName(rows);
     const sale = data.kind === 'sale';
+    $('rent-note').innerHTML = sale ? '' : `${RENT_NOTES[data.kind]} ${Terms.html('renewal')}`;
     $('direct-label').classList.toggle('hidden', !sale);
     $('direct-in').checked = Data.withDirect();
     const inMonth = (list) => byName(list.filter((r) => area(r) && r.ym === data.ymd)).length;
     const direct = sale && !Data.withDirect() ? inMonth(data.direct) : 0;
     const canceled = sale ? inMonth(data.canceled.filter((r) => !r.again)) : 0;
     $('rent-note').classList.toggle('hidden', data.kind === 'sale');
-    $('rent-note').textContent = RENT_NOTES[data.kind] || '';
     renderHero(rows, rows.filter((r) => r.ym === data.ymd));
     renderTrend(rows);
     renderApts(named, keyword);

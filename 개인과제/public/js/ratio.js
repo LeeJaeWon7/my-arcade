@@ -33,7 +33,7 @@ const Ratio = (() => {
     try {
       const d = await load(lawd, ymd);
       const rows = d.list.filter((r) => r.umdNm === umdNm && r.aptNm === aptNm).sort((a, b) => a.type - b.type);
-      box.innerHTML = `<h2>전세가율</h2>
+      box.innerHTML = `<h2>전세가율 ${Terms.html('ratio')}</h2>
         <p class="muted">매매가에 비해 전세가가 몇 %인지 보여줍니다. 거래가 적은 평형은 참고만 해 주세요.</p>
         ${rows.length
           ? `<div class="table-wrap"><table class="data-table"><thead><tr><th>전용면적</th>${HEAD}</tr></thead>

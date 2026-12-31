@@ -108,13 +108,13 @@ const Compare = (() => {
       return d ? signed(d, short(Math.abs(d))) : '같음';
     };
     return [
-      ['1년 중위가', (c) => (c.price ? `<b>${short(c.price)}</b>` : sub('거래 없음'))],
+      [`1년 중위가 ${Terms.html('median')}`, (c) => (c.price ? `<b>${short(c.price)}</b>` : sub('거래 없음'))],
       home && ['내 집과 차이', diff],
       ['최근 거래', (c) => (c.last ? `${short(c.last.price)}<br>${sub(c.last.date.slice(2).replace(/-/g, '.'))}` : sub('-'))],
-      ['평당가', (c) => (c.ppa ? `${Fmt.num(c.ppa)}만` : sub('-'))],
+      [`평당가 ${Terms.html('ppa')}`, (c) => (c.ppa ? `${Fmt.num(c.ppa)}만` : sub('-'))],
       ['1년 변화', (c) => (c.change == null ? sub('거래 적음') : Math.abs(c.change) < 0.0005 ? '0%' : signed(c.change, `${Fmt.num(Math.abs(c.change) * 100, 1)}%`))],
       ['전세 중위가', (c) => rent(c, c.jeonse && (() => short(c.jeonse)))],
-      ['전세가율', (c) => (c.waiting ? sub('확인 중…') : c.jeonse && c.price ? Ratio.pct(c.jeonse / c.price) : sub('-'))],
+      [`전세가율 ${Terms.html('ratio')}`, (c) => (c.waiting ? sub('확인 중…') : c.jeonse && c.price ? Ratio.pct(c.jeonse / c.price) : sub('-'))],
       ['1년 거래', (c) => `${Fmt.num(c.count)}건<br>${sub(`단지 전체 ${Fmt.num(c.total)}건`)}`],
       ['준공', (c) => (c.rows.length ? `${Fmt.esc(c.rows[0].buildYear)}년<br>${sub(`${thisYear - c.rows[0].buildYear + 1}년 차`)}` : sub('-'))],
     ].filter(Boolean);

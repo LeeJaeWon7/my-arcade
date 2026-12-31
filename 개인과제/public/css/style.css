@@ -97,6 +97,15 @@ legend { font-size: 0.9rem; font-weight: 600; padding: 0 4px; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
+.term { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; padding: 0; vertical-align: 2px; border: 1px solid currentColor; border-radius: 50%; background: none; color: var(--muted); font-family: inherit; font-weight: 700; font-size: 0.7rem; line-height: 1; cursor: pointer; }
+.term::after { content: ''; position: absolute; inset: -9px; } /* 손가락으로 누르기 쉽게 */
+.term[aria-expanded="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+.hero .term { color: inherit; }
+.data-table .term { flex: none; }
+#term-box { position: absolute; z-index: 20; width: max-content; max-width: min(320px, calc(100vw - 16px)); padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); box-shadow: 0 6px 20px rgba(28, 36, 48, 0.18); font-size: 0.9rem; }
+#term-box p { margin: 4px 0 0; }
+#term-box .term-ex { color: var(--muted); font-size: 0.85rem; }
+
 /* 실거래가 첫 화면 · 단지 상세 */
 h2 { font-size: 1.1rem; margin: 0; }
 h2 small { font-size: 0.85rem; font-weight: 400; }
@@ -137,7 +146,7 @@ h3 { font-size: 0.95rem; margin: 18px 0 4px; }
 #compare-home { min-width: 0; max-width: 240px; }
 #compare-table { margin-top: 12px; }
 #compare-table .apt-tip { margin-top: 8px; }
-#compare-table button { font: inherit; border: 0; background: none; color: var(--primary); font-weight: 600; text-decoration: underline; cursor: pointer; padding: 6px; }
+#compare-retry { font: inherit; border: 0; background: none; color: var(--primary); font-weight: 600; text-decoration: underline; cursor: pointer; padding: 6px; }
 .compare { table-layout: fixed; width: 100%; }
 .compare th, .compare td { white-space: normal; overflow-wrap: anywhere; vertical-align: top; padding: 9px 8px; }
 .compare td, .compare thead th { text-align: right; font-variant-numeric: tabular-nums; }

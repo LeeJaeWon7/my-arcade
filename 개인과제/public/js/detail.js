@@ -70,9 +70,9 @@ const Detail = (() => {
       <div class="card">
         <h2>평형별 가격</h2>
         <p class="muted">${period} · 평형을 누르면 아래 그래프와 거래 이력이 바뀝니다.${wolse ? ' 월세는 보증금이 클수록 낮아집니다.' : ''}</p>
-        ${sale ? `<label class="checkbox"><input type="checkbox" id="detail-direct" ${Data.withDirect() ? 'checked' : ''} /> 직거래도 시세 계산에 넣기</label>` : ''}
+        ${sale ? `<label class="checkbox"><input type="checkbox" id="detail-direct" ${Data.withDirect() ? 'checked' : ''} /> 직거래도 시세 계산에 넣기 ${Terms.html('direct')}</label>` : ''}
         <div class="table-wrap"><table class="data-table">
-          <thead><tr><th>전용면적</th><th class="num">거래</th>${wolse ? '<th class="num">중위 보증금</th>' : ''}<th class="num">중위 ${K.price}</th><th class="num">최저</th><th class="num">최고</th><th class="num">최근 거래</th></tr></thead>
+          <thead><tr><th>전용면적 ${Terms.html('area')}</th><th class="num">거래</th>${wolse ? '<th class="num">중위 보증금</th>' : ''}<th class="num">중위 ${K.price} ${Terms.html('median')}</th><th class="num">최저</th><th class="num">최고</th><th class="num">최근 거래</th></tr></thead>
           <tbody>${types
             .map(([type, list]) => {
               if (!list.length) return `<tr data-row="${type}"><td><button type="button" class="chip" data-type="${type}">${type}㎡ <span>(${Fmt.num(type / Data.PYEONG)}평)</span></button></td><td class="num">0건</td><td colspan="4" class="muted">직거래나 취소된 거래만 있어요</td></tr>`;

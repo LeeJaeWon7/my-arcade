@@ -127,8 +127,8 @@ const Calculators = (() => {
 
     $('tax-summary').innerHTML =
       big('총 납부세액', Fmt.won(total), `${Fmt.wonKorean(total)} · 합계 세율 ${Fmt.num(totalRate, 2)}% (${reason})`) +
-      row(`취득세 (${Fmt.num(rate, 2)}%)`, Fmt.won(acq)) +
-      row(`지방교육세 (${Fmt.num(eduRate, 2)}%)`, Fmt.won(edu)) +
+      row(`취득세 ${Terms.html('buyTax')} (${Fmt.num(rate, 2)}%)`, Fmt.won(acq)) +
+      row(`지방교육세 ${Terms.html('extraTax')} (${Fmt.num(eduRate, 2)}%)`, Fmt.won(edu)) +
       row(`농어촌특별세 (${Fmt.num(ruralRate, 1)}%)`, ruralRate ? Fmt.won(rural) : '비과세 (85㎡ 이하)');
   }
 
@@ -173,7 +173,7 @@ const Calculators = (() => {
       big('중개보수 상한액', Fmt.won(fee + vat), vat ? '부가세 포함' : '부가세 별도') +
       row('거래금액' + (type === 'monthly' ? ' (환산)' : ''), Fmt.manwon(amount)) +
       (note ? row('계산 방식', note) : '') +
-      row('상한 요율', `${rate}%` + (cap ? ` (한도 ${Fmt.num(cap)}만원)` : '')) +
+      row(`상한 요율 ${Terms.html('feeRate')}`, `${rate}%` + (cap ? ` (한도 ${Fmt.num(cap)}만원)` : '')) +
       row('중개보수', Fmt.won(fee) + (capped ? ' · 한도 적용' : '')) +
       (vat ? row('부가가치세 (10%)', Fmt.won(vat)) : '') +
       row('※ 매수·매도인(임대·임차인) 각각 부담', '');

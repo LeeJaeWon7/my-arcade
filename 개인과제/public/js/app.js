@@ -21,6 +21,7 @@
   );
   window.addEventListener('hashchange', route);
 
+  Terms.init();
   bindManwonHints();
   Compare.init();
   Fav.init();

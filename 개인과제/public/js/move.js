@@ -45,14 +45,14 @@ const Move = (() => {
           <label>(개월) <input type="number" data-k="liveM" value="0" min="0" max="11" step="1" inputmode="numeric" /></label></div>
         <label>살 때 조정대상지역이었나요?
           <select data-k="reg"><option value="unknown">잘 모르겠어요</option><option value="yes">네</option><option value="no">아니요</option></select>
-          <span class="note">서울은 2017년 8월 3일 ~ 2023년 1월 4일, 2025년 10월 16일 이후에 샀다면 "네"예요. 강남·서초·송파·용산구는 2017년 8월 3일 이후 계속 해당해요.</span></label>
+          <span class="note">서울은 2017년 8월 3일 ~ 2023년 1월 4일, 2025년 10월 16일 이후에 샀다면 "네"예요. 강남·서초·송파·용산구는 2017년 8월 3일 이후 계속 해당해요. ${Terms.html('regulated')}</span></label>
         ${moneyField('loan', '남은 주택담보대출', v.loan)}
         ${moneyField('deposit', '세입자에게 돌려줄 보증금', 0)}
         ${moneyField('costs', '살 때 낸 취득세·중개보수·수리비', v.costs, '새시 교체나 확장처럼 집값을 올린 공사만 넣어요. 도배·장판은 빠집니다.')}
         <label>누구 이름으로 되어 있나요?
           <select data-k="owner"><option value="me">본인</option><option value="spouse">배우자·가족</option><option value="joint">부부 공동명의 (절반씩)</option></select></label>
       </div>
-      <label class="checkbox small-home"><input type="checkbox" data-k="small" /> 공시가격 3억 이하인 지방 집 (수도권·광역시·세종 제외)</label>`;
+      <label class="checkbox small-home"><input type="checkbox" data-k="small" /> 공시가격 3억 이하인 지방 집 (수도권·광역시·세종 제외) ${Terms.html('official')}</label>`;
     $('mv-homes').append(box);
     const f = (k) => box.querySelector(`[data-k="${k}"]`);
     linkRegions(f('sido'), f('lawd'), v.lawd);
@@ -98,9 +98,9 @@ const Move = (() => {
   const LIMITED_BY = {
     ltv: (zoneId, kept) => {
       const ltv = MoveRules.ltvOf(zoneId, kept);
-      return ltv ? `집값의 ${Math.round(ltv * 100)}%까지만 빌릴 수 있음 (LTV)` : '집을 계속 가지고 있으면 수도권·규제지역에서는 집 살 때 대출을 받을 수 없음';
+      return ltv ? `집값의 ${Math.round(ltv * 100)}%까지만 빌릴 수 있음 (LTV) ${Terms.html('ltv')}` : '집을 계속 가지고 있으면 수도권·규제지역에서는 집 살 때 대출을 받을 수 없음';
     },
-    dsr: () => '소득에 비해 갚을 돈이 많아 줄어듦 (DSR 40%)',
+    dsr: () => `소득에 비해 갚을 돈이 많아 줄어듦 (DSR 40%) ${Terms.html('dsr')}`,
     cap: () => '집값에 따른 대출 상한에 걸림 (15억 이하 6억, 25억 이하 4억, 초과 2억)',
   };
 
@@ -144,7 +144,7 @@ const Move = (() => {
       ${homes.length > 1 ? t.sales.map((s, i) => saleCard(s, i, many)).join('') : ''}
       ${sold.length ? `${row(many ? '팔 가격 합계' : '팔 가격', won(sum('sell')))}
       ${row('갚을 대출·보증금', sum('owed') ? `- ${won(sum('owed'))}` : '0원')}
-      ${row(`양도소득세${homes.length > 1 ? '' : ` (${saleNote(t.sales[0])})`}`, t.tax ? `- ${won(t.tax)}` : '0원')}
+      ${row(`양도소득세 ${Terms.html('gains')}${homes.length > 1 ? '' : ` (${saleNote(t.sales[0])})`}`, t.tax ? `- ${won(t.tax)}` : '0원')}
       ${row('중개보수 (상한)', `- ${won(sum('fee'))}`)}` : ''}
       ${row('추가 종자돈', `+ ${won(seed)}`)}
       ${row('쓸 수 있는 내 돈', won(cash), 'total')}
@@ -173,7 +173,7 @@ const Move = (() => {
     const title = `2. 새 집을 사면${many ? ` · ${MoveRules.ZONES[zoneId].name}` : ''}${kept ? ` (${kept + 1}주택이 됨)` : ''}`;
     const rows = `${row('쓸 수 있는 내 돈', won(cash))}
       ${row('대출', r.loan ? `+ ${won(r.loan)}` : '0원')}
-      ${row(`취득세 등 (${Fmt.num(MoveRules.buyTaxRate(r.price, zoneId, opt.large, kept), 2)}%)`, `- ${won(r.tax)}`)}
+      ${row(`취득세 등 ${Terms.html('buyTax')} (${Fmt.num(MoveRules.buyTaxRate(r.price, zoneId, opt.large, kept), 2)}%)`, `- ${won(r.tax)}`)}
       ${row('중개보수 (상한)', `- ${won(r.fee)}`)}
       ${row('이사·등기 비용', `- ${won(opt.moving)}`)}
       ${row('살 수 있는 최대 가격', won(r.price), 'total')}
@@ -183,11 +183,11 @@ const Move = (() => {
 
   // 이 집에 세금이 어떻게 매겨지는지 한 줄로
   function saleNote(s) {
-    if (s.exempt) return `${s.temporary ? '일시적 2주택 비과세' : '1주택 비과세'}${s.taxable ? ', 12억 초과분만 과세' : ''}`;
+    if (s.exempt) return `${s.temporary ? '일시적 2주택 비과세' : '1주택 비과세'} ${Terms.html(s.temporary ? 'temp' : 'exempt')}${s.taxable ? ', 12억 초과분만 과세' : ''}`;
     if (s.gain <= 0) return '이익 없음';
     if (s.cls.flat) return `2년 안에 팔아 세율 ${s.cls.flat * 100}%`;
-    if (s.heavy) return `${s.owned}주택 중과 +${Math.round(s.heavy * 100)}%p, 오래 가진 공제 없음`;
-    return `비과세 안 됨, 기본세율${s.rate ? ` · 공제 ${Fmt.num(s.rate * 100)}%` : ''}`;
+    if (s.heavy) return `${s.owned}주택 중과 +${Math.round(s.heavy * 100)}%p ${Terms.html('heavy')}, 오래 가진 공제 없음`;
+    return `비과세 안 됨, 기본세율${s.rate ? ` · 공제 ${Fmt.num(s.rate * 100)}% ${Terms.html('long')}` : ''}`;
   }
 
   const saleCard = (s, i, many) => `<div class="sale">
@@ -226,7 +226,7 @@ const Move = (() => {
     }
     if (!opt.income) list.push('연소득이 0원이면 대출을 받을 수 없는 것으로 계산해요.');
     if (zoneIds.includes('regulated'))
-      list.push(`${zoneIds.length > 1 ? '고른 지역 중 규제지역은' : '사려는 곳은'} <b>토지거래허가구역</b>이에요. 허가를 받아야 살 수 있고, 허가 후 4개월 안에 들어가 2년 동안 직접 살아야 합니다.${opt.kept ? ' 집을 계속 가지고 있으면 허가받기 어려울 수 있으니 구청에 먼저 물어보세요.' : ''}`);
+      list.push(`${zoneIds.length > 1 ? '고른 지역 중 규제지역은' : '사려는 곳은'} <b>토지거래허가구역</b> ${Terms.html('permit')}이에요. 허가를 받아야 살 수 있고, 허가 후 4개월 안에 들어가 2년 동안 직접 살아야 합니다.${opt.kept ? ' 집을 계속 가지고 있으면 허가받기 어려울 수 있으니 구청에 먼저 물어보세요.' : ''}`);
     if (!opt.kept) list.push('새 집을 <b>먼저 사는 경우</b>에는 보통 6개월 안에 기존 집을 판다는 조건으로 대출을 받습니다. 한 채만 있다가 갈아탄다면 기존 집을 2~3년 안에(두 집이 모두 조정대상지역이면 2년) 팔아야 양도세 비과세를 받을 수 있어요.');
     return `<h3>확인하세요</h3><ul class="checks">${list.map((x) => `<li>${x}</li>`).join('')}</ul>`;
   }

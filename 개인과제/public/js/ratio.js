@@ -39,7 +39,7 @@ const Ratio = (() => {
           ? `<div class="table-wrap"><table class="data-table"><thead><tr><th>전용면적</th>${HEAD}</tr></thead>
              <tbody>${rows.map((r) => `<tr><td>${r.type}㎡</td>${priceCells(r)}</tr>`).join('')}</tbody></table></div>`
           : '<p>최근 1년 안에 매매와 새 전세 계약이 모두 있는 평형이 없어 계산할 수 없습니다.</p>'}
-        <p class="disclaimer">최근 1년 중위가 기준이며 갱신 계약은 뺐습니다. 비율이 높을수록 집값이 내렸을 때 보증금을 돌려받기 어려울 수 있어요.${failedText(d)}</p>`;
+        <p class="disclaimer">최근 1년 중위가 기준이며 직거래와 갱신 계약은 뺐습니다. 비율이 높을수록 집값이 내렸을 때 보증금을 돌려받기 어려울 수 있어요.${failedText(d)}</p>`;
     } catch {
       box.innerHTML = '<h2>전세가율</h2><p class="muted">자료를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.</p>';
     }
@@ -105,7 +105,7 @@ const Ratio = (() => {
           .map((r) => `<tr><td><a href="${Data.detailHash(d, r)}">${Fmt.esc(r.aptNm)}</a> <span class="muted">${r.type}㎡</span></td>${priceCells(r)}<td>${Fmt.esc(r.umdNm)}</td></tr>`)
           .join('')
       : '<tr><td colspan="5" class="empty muted">조건에 맞는 단지가 없습니다.</td></tr>';
-    $('ratio-note').textContent = `최근 1년 동안 매매와 새 전세 계약이 각각 ${MIN}건 이상인 평형만 보여줍니다. 갱신 계약은 뺐습니다. 비율이 높을수록 집값이 내렸을 때 보증금을 돌려받기 어려울 수 있어요. 재건축을 앞둔 단지는 매매가가 높아 비율이 낮게 나오기도 합니다.${failedText(d)}`;
+    $('ratio-note').textContent = `최근 1년 동안 매매와 새 전세 계약이 각각 ${MIN}건 이상인 평형만 보여줍니다. 직거래와 갱신 계약은 뺐습니다. 비율이 높을수록 집값이 내렸을 때 보증금을 돌려받기 어려울 수 있어요. 재건축을 앞둔 단지는 매매가가 높아 비율이 낮게 나오기도 합니다.${failedText(d)}`;
   }
 
   function init() {

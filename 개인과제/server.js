@@ -63,7 +63,7 @@ const pending = new Map(); // 여러 명이 동시에 같은 자료를 요청하
 // 화면에서 쓰지 않는 항목은 버린다 (전월세는 한 달에 천 건이 넘는 지역이 많다)
 const KEEP = new Set([
   'aptNm', 'dealAmount', 'deposit', 'monthlyRent', 'excluUseAr', 'floor', 'dealYear', 'dealMonth', 'dealDay',
-  'umdNm', 'buildYear', 'dealingGbn', 'contractType', 'cdealType',
+  'umdNm', 'buildYear', 'dealingGbn', 'contractType', 'cdealType', 'cdealDay',
 ]);
 const slim = (text) =>
   text.replace(/<item>[\s\S]*?<\/item>/g, (item) => item.replace(/<(\w+)>[^<]*<\/\1>|<\w+\/>/g, (tag, name) => (KEEP.has(name) ? tag : '')));

@@ -57,6 +57,8 @@
         </label>
         <button type="submit" class="btn primary">조회</button>
       </form>
+      <label id="direct-label" class="checkbox hidden"><input type="checkbox" id="direct-in" /> 직거래도 시세 계산에 넣기
+        <span class="note">가족끼리 싸게 넘긴 거래가 섞일 수 있어 처음에는 빼고 계산해요.</span></label>
       <p id="trade-status" class="status muted" role="status"></p>
 
       <div id="trade-notice" class="notice hidden"></div>
@@ -65,7 +67,7 @@
       <div id="fav-box" class="card hidden">
         <h2>★ 관심 단지 <small id="fav-count" class="muted"></small></h2>
         <div id="fav-list" class="apt-list"></div>
-        <p class="disclaimer">가격은 가장 많이 거래된 평형의 최근 거래이고, 전세가율은 같은 평형의 1년 중위가로 계산합니다. 목록은 이 휴대폰(PC)의 브라우저에만 저장됩니다. 인터넷 기록을 지우면 목록도 사라져요.</p>
+        <p class="disclaimer">가격은 가장 많이 거래된 평형의 최근 거래이고(직거래 제외), 전세가율은 같은 평형의 1년 중위가로 계산합니다. 목록은 이 휴대폰(PC)의 브라우저에만 저장됩니다. 인터넷 기록을 지우면 목록도 사라져요.</p>
       </div>
 
       <div id="trade-body" class="hidden">
@@ -144,6 +146,7 @@
               </select>
             </label>
           </div>
+          <p id="odd-note" class="apt-tip muted hidden">노란 표시는 같은 평형의 앞뒤 3개월 중개 거래보다 20% 넘게 다른 거래예요. 층이나 집 상태 때문일 수도 있으니 이유를 확인해 보세요.</p>
           <div class="table-wrap">
             <table class="data-table">
               <thead>
@@ -225,7 +228,7 @@
           </div>
           <div class="card" id="mv-apts-card">
             <h2>살 수 있는 아파트</h2>
-            <p class="apt-tip muted">3번에서 고른 지역의 실제 거래 중에서 찾아요.</p>
+            <p class="apt-tip muted">3번에서 고른 지역의 실제 거래 중에서 찾아요. 직거래와 취소된 거래는 뺐어요.</p>
             <button type="button" id="mv-find" class="btn primary">아파트 찾기</button>
             <p id="mv-list-status" class="status muted" role="status"></p>
             <div id="mv-list"></div>

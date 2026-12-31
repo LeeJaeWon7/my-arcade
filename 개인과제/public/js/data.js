@@ -26,6 +26,7 @@ const Data = (() => {
     buildYear: ['buildYear', '건축년도'],
     dealingGbn: ['dealingGbn', '거래유형'],
     cdealType: ['cdealType', '해제여부'],
+    cdealDay: ['cdealDay', '해제사유발생일'],
   };
 
   function pick(item, key) {
@@ -57,6 +58,7 @@ const Data = (() => {
       buildYear: get('buildYear'),
       dealingGbn: get('dealingGbn') || get('contractType') || '-',
       canceled: String(get('cdealType')).trim() === 'O',
+      cancelDate: String(get('cdealDay')).trim(), // 26.11.20
       ppa: area ? price / (area / PYEONG) : 0, // 평당가(만원)
     };
   }
@@ -103,7 +105,7 @@ const Data = (() => {
     rand();
     const t = Number(ym.slice(0, 4)) * 12 + Number(ym.slice(4, 6));
     const market = 1 + 0.05 * Math.sin(t / 2.7) + 0.004 * (t % 24);
-    return Array.from({ length: 28 + Math.floor(rand() * 26) }, () => {
+    return Array.from({ length: 28 + Math.floor(rand() * 26) }, (_, i) => {
       const [aptNm, umdNm, buildYear, base, areas] = SAMPLE_APTS[Math.floor(rand() * SAMPLE_APTS.length)];
       const area = areas[Math.floor(rand() * areas.length)];
       const floor = 1 + Math.floor(rand() * 25);
@@ -123,7 +125,11 @@ const Data = (() => {
         row.monthlyRent = share < 1 ? Math.round((jeonse * (1 - share) * 0.045) / 12 / 5) * 5 : 0;
         row.dealingGbn = '';
         row.contractType = rand() > 0.35 ? '신규' : '갱신';
-      }
+      } else if (i % 13 === 5) {
+        row.cdealType = 'O';
+        row.cdealDay = `${ym.slice(2, 4)}.${ym.slice(4)}.28`;
+        row.dealAmount = Math.round(row.dealAmount * 0.0125) * 100; // 비싸게 신고했다가 취소한 거래
+      } else if (row.dealingGbn === '직거래') row.dealAmount = Math.round(row.dealAmount * 0.0075) * 100;
       return toRow((k) => row[k] ?? '');
     });
   }
@@ -140,6 +146,49 @@ const Data = (() => {
     return parseXml(await res.text());
   }
 
+  // ── 믿을 수 있는 거래 고르기 (매매) ──
+  // 직거래는 가족끼리 싸게 넘긴 거래가 섞여 있어 시세 계산에서 뺀다. 취소된 거래는 언제나 뺀다
+  const ODD = 0.2; // 평소보다 20% 넘게 다르면 확인이 필요한 거래로 표시
+  const NEAR = 92 * 86400000; // 비교할 거래: 앞뒤 3개월
+  const MIN_PEERS = 4; // 비교할 거래가 이보다 적으면 판단하지 않는다
+
+  function sortOut(all) {
+    const live = all.filter((r) => !r.canceled && r.price > 0);
+    const canceled = all.filter((r) => r.canceled && r.price > 0);
+    const unit = (r) => `${r.umdNm}|${r.aptNm}|${r.area}|${r.floor}|${r.price}`;
+    const liveUnits = new Set(live.map(unit));
+    // 신고 내용을 고치려고 취소한 뒤 그대로 다시 신고한 경우가 많다
+    for (const r of canceled) r.again = liveUnits.has(unit(r));
+
+    const isDirect = (r) => r.dealingGbn === '직거래';
+    const keyOf = (r) => `${r.umdNm}|${r.aptNm}|${r.type}`;
+    const time = new Map(all.map((r) => [r, Date.parse(r.date)]));
+    const peers = groupBy(live.filter((r) => r.kind === 'sale' && !isDirect(r)), keyOf);
+    for (const r of [...live, ...canceled]) {
+      if (r.kind !== 'sale') continue;
+      const near = (peers.get(keyOf(r)) || []).filter((p) => p !== r && Math.abs(time.get(p) - time.get(r)) <= NEAR);
+      const gap = near.length >= MIN_PEERS ? r.price / median(near.map((p) => p.price)) - 1 : 0;
+      r.gap = Math.abs(gap) > ODD ? gap : 0;
+    }
+    return { rows: live.filter((r) => !isDirect(r)), direct: live.filter(isDirect), canceled };
+  }
+
+  let withDirect = false; // 직거래도 시세 계산에 넣을지 (첫 화면과 단지 상세가 함께 쓴다)
+  const counted = (d) => (withDirect ? [...d.rows, ...d.direct] : d.rows);
+  function setDirect(on) {
+    withDirect = on;
+    document.dispatchEvent(new Event('jibalji:direct'));
+  }
+
+  // 날짜 아래에 붙는 표시 (휴대폰에서도 바로 보이게 첫 칸에 둔다)
+  function flagsHtml(r) {
+    const flags = [];
+    if (r.canceled) flags.push(['off', `취소${/^[\d.]+$/.test(r.cancelDate) ? ` ${r.cancelDate}` : ''}`]);
+    if (r.dealingGbn === '직거래') flags.push(['off', '직거래']);
+    if (r.gap) flags.push(['warn', `평소보다 ${Math.round(Math.abs(r.gap) * 100)}% ${r.gap > 0 ? '비쌈' : '쌈'}`]);
+    return flags.map(([cls, text]) => `<br><span class="tag ${cls}">${text}</span>`).join('');
+  }
+
   async function fetchYear(api, lawd, ymd) {
     const months = monthsUntil(ymd);
     let first;
@@ -147,7 +196,7 @@ const Data = (() => {
       first = await fetchMonth(api, lawd, ymd); // 키·연결 문제는 첫 요청 한 번으로 확인
     } catch (err) {
       if (err.code !== 'NO_KEY') throw err;
-      return { lawd, ymd, months, sample: true, failed: [], canceled: [], rows: months.flatMap((m) => sampleMonth(api, lawd, m)) };
+      return { lawd, ymd, months, sample: true, failed: [], ...sortOut(months.flatMap((m) => sampleMonth(api, lawd, m))) };
     }
     const all = [...first];
     const failed = [];
@@ -165,18 +214,14 @@ const Data = (() => {
         }
       })
     );
-    return {
-      lawd, ymd, months, sample: false, failed: failed.sort(),
-      rows: all.filter((r) => !r.canceled && r.price > 0),
-      canceled: all.filter((r) => r.canceled),
-    };
+    return { lawd, ymd, months, sample: false, failed: failed.sort(), ...sortOut(all) };
   }
 
   // 같은 지역·월은 한 번만 불러오기 (첫 화면과 상세 화면이 함께 사용)
   const cache = new Map();
   async function load(lawd, ymd, kind = 'sale') {
     const d = await loadAll(kind === 'sale' ? 'trade' : 'rent', lawd, ymd); // 전세와 월세는 한 자료에 섞여 있다
-    return { ...d, kind, rows: d.rows.filter((r) => r.kind === kind) };
+    return { ...d, kind, rows: d.rows.filter((r) => r.kind === kind) }; // rows에는 직거래와 취소된 거래가 없다
   }
   function loadAll(api, lawd, ymd) {
     const key = `${api}-${lawd}-${ymd}`;
@@ -250,5 +295,5 @@ const Data = (() => {
     return '';
   }
 
-  return { KINDS, PYEONG, load, median, groupBy, monthly, mainLast, priceText, lastLabel, lastMonth, regionName, detailHash, noticeHtml };
+  return { KINDS, PYEONG, load, counted, setDirect, withDirect: () => withDirect, flagsHtml, median, groupBy, monthly, mainLast, priceText, lastLabel, lastMonth, regionName, detailHash, noticeHtml };
 })();

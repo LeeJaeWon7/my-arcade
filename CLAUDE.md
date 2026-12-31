@@ -6,6 +6,7 @@
 - `/` 포트폴리오: 정적 페이지. GitHub Pages로 공개 https://leejaewon7.github.io/my-arcade/
 - `개인과제/` 집알지: 아파트 실거래가 사이트. Render로 공개 https://jibalji.onrender.com (설정 `render.yaml`)
   - `server.js` API 프록시(패키지 없음), `public/js/` data(불러오기·통계) · favorites(관심 단지, localStorage) · ratio(전세가율, 갱신 계약 제외) · chart(SVG) · trade(첫 화면) · detail(단지 상세) · regions(지역 코드)
+- 매매 자료는 `data.js`의 `sortOut`에서 직거래·취소 거래를 `rows`에서 빼 `direct`·`canceled`로 따로 준다. 시세 계산에는 `Data.counted(d)`(직거래 넣기 선택 반영)나 `rows`를 쓴다. 취소 거래의 약 80%는 같은 층·가격으로 다시 신고된 것(`again`)이라 따로 표시하지 않는다.
 - 나머지 작품은 `README.md` 참고
 
 ## 집알지에서 알아둘 점

@@ -93,7 +93,7 @@ const Trade = (() => {
       : '<p class="muted">조건에 맞는 단지가 없습니다.</p>';
   }
 
-  function renderTable(monthRows) {
+  function renderTable(monthRows, left) {
     const sorters = {
       'date-desc': (a, b) => b.date.localeCompare(a.date),
       'price-desc': (a, b) => b.price - a.price,
@@ -102,18 +102,18 @@ const Trade = (() => {
       'area-desc': (a, b) => b.area - a.area,
     };
     const list = [...monthRows].sort(sorters[$('trade-sort').value]);
-    const canceled = data.canceled.filter((r) => r.ym === data.ymd).length;
     $('table-title').textContent = `${Fmt.ym(data.ymd)} ${K().label} 목록`;
     $('th-price').textContent = data.kind === 'sale' ? '거래금액' : K().price;
     $('th-alt').textContent = K().alt;
     $('th-type').textContent = K().type;
     $('sort-alt').textContent = `${K().alt} 높은순`;
-    $('trade-count').textContent = `${Fmt.num(list.length)}건` + (canceled ? ` (이 지역 계약 해제 ${canceled}건 제외)` : '');
+    $('trade-count').textContent = `${Fmt.num(list.length)}건` + (left.length ? ` (${left.join(' · ')} 제외)` : '');
+    $('odd-note').classList.toggle('hidden', !list.some((r) => r.gap));
     $('trade-tbody').innerHTML = list.length
       ? list
           .map(
             (r) => `<tr>
-              <td>${r.date}</td>
+              <td>${r.date}${Data.flagsHtml(r)}</td>
               <td><a href="${Data.detailHash(data, r)}">${Fmt.esc(r.aptNm)}</a></td>
               <td>${Fmt.esc(r.umdNm)}</td>
               <td class="num">${r.area}㎡ <span class="muted">(${Fmt.num(r.area / Data.PYEONG, 1)}평)</span></td>
@@ -132,15 +132,23 @@ const Trade = (() => {
   function render() {
     if (!data) return;
     const keyword = $('apt-filter').value.trim();
-    const rows = data.rows.filter(AREAS[$('area-filter').value]);
-    const named = keyword ? rows.filter((r) => r.aptNm.includes(keyword)) : rows;
+    const area = AREAS[$('area-filter').value];
+    const byName = (list) => (keyword ? list.filter((r) => r.aptNm.includes(keyword)) : list);
+    const rows = Data.counted(data).filter(area);
+    const named = byName(rows);
+    const sale = data.kind === 'sale';
+    $('direct-label').classList.toggle('hidden', !sale);
+    $('direct-in').checked = Data.withDirect();
+    const inMonth = (list) => byName(list.filter((r) => area(r) && r.ym === data.ymd)).length;
+    const direct = sale && !Data.withDirect() ? inMonth(data.direct) : 0;
+    const canceled = sale ? inMonth(data.canceled.filter((r) => !r.again)) : 0;
     $('rent-note').classList.toggle('hidden', data.kind === 'sale');
     $('rent-note').textContent = RENT_NOTES[data.kind] || '';
     renderHero(rows, rows.filter((r) => r.ym === data.ymd));
     renderTrend(rows);
     renderApts(named, keyword);
     Ratio.home({ lawd: data.lawd, ymd: data.ymd, area: AREAS[$('area-filter').value], keyword });
-    renderTable(named.filter((r) => r.ym === data.ymd));
+    renderTable(named.filter((r) => r.ym === data.ymd), [direct && `직거래 ${direct}건`, canceled && `취소 ${canceled}건`].filter(Boolean));
   }
 
   function fillSigungu() {
@@ -214,6 +222,8 @@ const Trade = (() => {
     $('area-filter').addEventListener('change', render);
     $('apt-filter').addEventListener('input', render);
     $('trade-sort').addEventListener('change', render);
+    $('direct-in').addEventListener('change', (e) => Data.setDirect(e.target.checked));
+    document.addEventListener('jibalji:direct', render); // 단지 상세에서 바꿔도 첫 화면에 반영
     document.querySelectorAll('[data-metric]').forEach((b) =>
       b.addEventListener('click', () => {
         metric = b.dataset.metric;

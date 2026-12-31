@@ -63,7 +63,7 @@ const Chart = (() => {
       const i = series.findIndex((p) => p.ym === r.ym);
       return { r, i, cx: pad.l + band * (i + Number(r.date.slice(8)) / 32), cy: y(r.price) };
     });
-    svg += dotPos.map((d) => `<circle class="dot" cx="${f(d.cx)}" cy="${f(d.cy)}" r="4"/>`).join('');
+    svg += dotPos.map((d) => `<circle class="dot${d.r.out ? ' out' : ''}" cx="${f(d.cx)}" cy="${f(d.cy)}" r="4"/>`).join('');
 
     if (kind === 'bar') {
       const bw = Math.min(28, band * 0.6);

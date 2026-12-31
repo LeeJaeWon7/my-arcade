@@ -89,6 +89,12 @@ legend { font-size: 0.9rem; font-weight: 600; padding: 0 4px; }
 .data-table .price { font-weight: 700; }
 .tag { display: inline-block; font-size: 0.75rem; padding: 1px 8px; border-radius: 99px; background: var(--accent); color: var(--primary); }
 
+.tag.off { background: #eceff3; color: #4a5565; }
+.tag.warn { background: var(--warn-bg); color: #6b4700; }
+.data-table .left-out td, .data-table .canceled td { color: var(--muted); }
+.data-table .canceled .price { text-decoration: line-through; }
+#direct-label { flex-wrap: wrap; margin-top: 12px; }
+
 /* 실거래가 첫 화면 · 단지 상세 */
 h2 { font-size: 1.1rem; margin: 0; }
 h2 small { font-size: 0.85rem; font-weight: 400; }
@@ -159,12 +165,14 @@ h3 { font-size: 0.95rem; margin: 18px 0 4px; }
 .chart .point { fill: var(--primary); stroke: var(--card); stroke-width: 2; }
 .chart .bar { fill: var(--primary); }
 .chart .dot { fill: var(--primary); fill-opacity: 0.3; }
+.chart .dot.out { fill: var(--card); fill-opacity: 1; stroke: var(--muted); stroke-width: 1.5; }
 .chart .cross { stroke: var(--muted); stroke-dasharray: 3 3; pointer-events: none; }
 .chart .focus { fill: var(--primary); stroke: var(--card); stroke-width: 2; pointer-events: none; }
 .chart .tip { position: absolute; pointer-events: none; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font-size: 0.85rem; white-space: nowrap; box-shadow: 0 4px 14px rgba(28, 36, 48, 0.12); }
 .chart-empty { text-align: center; padding: 40px 0; margin: 0; }
 .legend { display: flex; align-items: center; gap: 6px; }
 .key-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); opacity: 0.3; }
+.key-dot.out { background: none; border: 1.5px solid var(--muted); opacity: 1; margin-left: 10px; }
 .key-line { width: 18px; height: 2px; background: var(--primary); margin-left: 10px; }
 
 /* Calculators */

@@ -189,11 +189,23 @@ const Data = (() => {
     return flags.map(([cls, text]) => `<br><span class="tag ${cls}">${text}</span>`).join('');
   }
 
+  // 기준월이 달라도 겹치는 달은 한 번만 받는다. 표시를 붙이는 sortOut이 서로 섞이지 않게 복사해서 준다
+  const monthCache = new Map();
+  async function getMonth(api, lawd, ym) {
+    const key = `${api}-${lawd}-${ym}`;
+    if (!monthCache.has(key)) {
+      const p = fetchMonth(api, lawd, ym);
+      monthCache.set(key, p);
+      p.catch(() => monthCache.delete(key));
+    }
+    return (await monthCache.get(key)).map((r) => ({ ...r }));
+  }
+
   async function fetchYear(api, lawd, ymd) {
     const months = monthsUntil(ymd);
     let first;
     try {
-      first = await fetchMonth(api, lawd, ymd); // 키·연결 문제는 첫 요청 한 번으로 확인
+      first = await getMonth(api, lawd, ymd); // 키·연결 문제는 첫 요청 한 번으로 확인
     } catch (err) {
       if (err.code !== 'NO_KEY') throw err;
       return { lawd, ymd, months, sample: true, failed: [], ...sortOut(months.flatMap((m) => sampleMonth(api, lawd, m))) };
@@ -207,7 +219,7 @@ const Data = (() => {
         while (queue.length) {
           const m = queue.shift();
           try {
-            all.push(...(await fetchMonth(api, lawd, m)));
+            all.push(...(await getMonth(api, lawd, m)));
           } catch {
             failed.push(m);
           }
@@ -269,9 +281,11 @@ const Data = (() => {
   const lastLabel = (r) => `전용 ${r.type}㎡ 최근 ${KINDS[r.kind || 'sale'].label} (${r.date.slice(2).replace(/-/g, '.')})`;
 
   // 기본 조회월: 지난달 (실거래 신고기한 30일 고려)
-  function lastMonth() {
+  const lastMonth = () => monthAgo(1);
+  const thisMonth = () => monthAgo(0); // 관심 단지는 새 거래를 빨리 보여주려고 이번 달까지 본다
+  function monthAgo(n) {
     const now = new Date();
-    const d = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const d = new Date(now.getFullYear(), now.getMonth() - n, 1);
     return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}`;
   }
 
@@ -295,5 +309,5 @@ const Data = (() => {
     return '';
   }
 
-  return { KINDS, PYEONG, load, counted, setDirect, withDirect: () => withDirect, flagsHtml, median, groupBy, monthly, mainLast, priceText, lastLabel, lastMonth, regionName, detailHash, noticeHtml };
+  return { KINDS, PYEONG, load, counted, setDirect, withDirect: () => withDirect, flagsHtml, median, groupBy, monthly, mainLast, priceText, lastLabel, lastMonth, thisMonth, monthAgo, regionName, detailHash, noticeHtml };
 })();

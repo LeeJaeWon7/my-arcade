@@ -42,7 +42,7 @@ const Compare = (() => {
     if (loaded.get(lawd) || loading.has(lawd)) return;
     loading.add(lawd);
     loaded.delete(lawd);
-    const ymd = Data.lastMonth();
+    const ymd = Data.thisMonth();
     try {
       const sale = await Data.load(lawd, ymd);
       loaded.set(lawd, { sale }); // 매매를 먼저 보여주고 전세는 오는 대로 채운다
@@ -131,7 +131,7 @@ const Compare = (() => {
         : sub('-');
     return `<div class="table-wrap"><table class="data-table compare">
       <thead><tr><th><span class="sr-only">항목</span></th>${cols
-        .map(({ f }) => `<th scope="col"><a href="${Data.detailHash({ lawd: f.lawd, ymd: Data.lastMonth() }, f)}">${Fmt.esc(f.aptNm)}</a>${sub(`${Data.regionName(f.lawd).name} ${Fmt.esc(f.umdNm)}`)}</th>`)
+        .map(({ f }) => `<th scope="col"><a href="${Data.detailHash({ lawd: f.lawd, ymd: Data.thisMonth() }, f)}">${Fmt.esc(f.aptNm)}</a>${sub(`${Data.regionName(f.lawd).name} ${Fmt.esc(f.umdNm)}`)}</th>`)
         .join('')}</tr></thead>
       <tbody><tr><th scope="row">전용면적</th>${cols.map((c) => `<td>${cell(c, typeCell)}</td>`).join('')}</tr>
       ${rowsOf(cols).map(([label, show]) => `<tr><th scope="row">${label}</th>${cols.map((c) => `<td>${cell(c, show)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;

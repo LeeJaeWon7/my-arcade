@@ -87,7 +87,7 @@ const Trade = (() => {
               <span class="muted">${Fmt.esc(last.umdNm)} · ${Fmt.esc(last.buildYear)}년 · ${Fmt.num(list.length)}건</span>
               <span class="apt-price">${Data.priceText(last)}</span>
               <span class="muted">${data.kind === 'wolse' ? '보증금 / 월세 · ' : ''}${Data.lastLabel(last)}</span>
-            </a>${Fav.button({ lawd: data.lawd, umdNm: last.umdNm, aptNm: last.aptNm }, data.ymd)}</div>`;
+            </a>${Fav.button({ lawd: data.lawd, umdNm: last.umdNm, aptNm: last.aptNm })}</div>`;
           })
           .join('')
       : '<p class="muted">조건에 맞는 단지가 없습니다.</p>';

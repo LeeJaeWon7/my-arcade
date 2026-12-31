@@ -61,7 +61,7 @@ const Detail = (() => {
       <div class="panel-head">
         <h1>${Fmt.esc(aptNm)}</h1>
         <p class="muted">${region.sido} ${region.name} ${Fmt.esc(umdNm)}${history.length ? ` · ${Fmt.esc(history[0].buildYear)}년 준공 · 1년간 ${Fmt.num(rows.length)}건 ${K.label} 거래` : ''}</p>
-        ${Fav.button({ lawd: d.lawd, umdNm, aptNm }, d.ymd, true)}
+        ${Fav.button({ lawd: d.lawd, umdNm, aptNm }, true)}
       </div>
       <div class="toggle kinds" role="group" aria-label="거래 종류">${Object.entries(Data.KINDS)
         .map(([k, v]) => `<button type="button" data-kind="${k}" aria-pressed="${k === d.kind}">${v.label}</button>`)
@@ -131,7 +131,7 @@ const Detail = (() => {
         dotTip: (r) => `<span class="muted">${r.date}</span><strong>${Data.priceText(r)}</strong><span>${Fmt.esc(r.floor)}층 · ${r.area}㎡${r.out ? ' · 직거래' : ''}</span>`,
       });
       $('detail-tbody').innerHTML = shown
-        .map((r) => `<tr class="${r.canceled ? 'canceled' : inPrice.has(r) ? '' : 'left-out'}"><td>${r.date}${Data.flagsHtml(r)}</td><td class="num">${r.area}㎡</td><td class="num">${Fmt.esc(r.floor)}</td>
+        .map((r) => `<tr class="${r.canceled ? 'canceled' : inPrice.has(r) ? '' : 'left-out'}"><td>${r.date}${sale && Fav.isNew(d.lawd, r) ? '<br><span class="tag">새 거래</span>' : ''}${Data.flagsHtml(r)}</td><td class="num">${r.area}㎡</td><td class="num">${Fmt.esc(r.floor)}</td>
           <td class="num price">${Fmt.manwon(r.price)}</td><td class="num">${Fmt.manwon(r[K.altKey])}</td><td><span class="tag">${Fmt.esc(r.dealingGbn)}</span></td></tr>`)
         .join('');
     }
